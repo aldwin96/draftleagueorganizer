@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Draft League</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f1;--card:#fff;--ink:#12263a;--mute:#5b6b78;--line:#d5ddd6;--acc:#2f8f5b;--hot:#d64045;--gold:#f2b705;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a24;--card:#16283a;--ink:#e9f0ec;--mute:#9db0bd;--line:#2a4054}}
+:root[data-theme="dark"]{--bg:#0e1a24;--card:#16283a;--ink:#e9f0ec;--mute:#9db0bd;--line:#2a4054}
+html,body{height:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif}
+#app{max-width:1000px;margin:0 auto;padding:20px 16px 80px}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0}
+h1{font-size:clamp(28px,6vw,44px);font-weight:800;letter-spacing:-.02em}
+h3{margin-top:14px}
+a{color:var(--ink)}
+header{border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:16px}
+.hm{font-size:14px;color:var(--mute)}
+.tab{background:none;border:0;border-bottom:4px solid transparent;color:var(--mute);font:600 15px "Instrument Sans",sans-serif;padding:6px 10px;cursor:pointer}
+.tab.on{color:var(--ink);border-color:var(--gold)}
+#tabs{margin-bottom:14px}
+button,input,select,textarea{font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.note{background:var(--card);border-left:4px solid var(--gold);padding:8px 12px;margin:0 0 14px;word-break:break-word}
+.btn{display:inline-block;background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:9px 16px;font-weight:600;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.ghost{background:none;color:var(--ink);border:1.5px solid var(--line);border-radius:6px;padding:7px 12px;cursor:pointer}
+.ghost:disabled{opacity:.4}
+.form{display:grid;gap:12px;max-width:680px}
+label.f{display:grid;gap:4px;font-weight:600}
+label.f small{font-weight:400;color:var(--mute)}
+input,textarea,select{color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;box-sizing:border-box}
+select{width:auto}
+textarea{min-height:90px}
+.row2{display:flex;gap:8px;max-width:520px}
+.code{font:700 22px "Bricolage Grotesque",sans-serif;letter-spacing:.04em}
+.clock{background:var(--ink);color:var(--bg);border-radius:10px;padding:16px 20px;margin-bottom:16px}
+.clock h2{font-size:clamp(22px,5vw,34px);font-weight:800}
+.clock p{margin:2px 0 6px;opacity:.85}
+.rosters{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:18px}
+.team{background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px}
+.team.cur{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+.team h3{font-size:17px;margin:0 0 2px}
+.cnt{display:inline-block;font-size:12px;color:var(--mute);margin-right:8px}
+.team ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px}
+.team li{display:flex;align-items:center;gap:6px}
+.lgo,.ph{width:28px;height:28px;border-radius:6px;object-fit:cover;vertical-align:middle;margin-right:8px;background:var(--line);flex:none}
+.spr{display:inline-block;width:40px;height:40px;border-radius:6px;object-fit:contain;background:var(--line);vertical-align:middle;flex:none}
+.team .spr{width:28px;height:28px}
+.tg{display:inline-block;min-width:20px;text-align:center;border-radius:4px;background:var(--tc);color:#12263a;font-size:12px;padding:0 4px}
+.t0{--tc:#f2b705}.t1{--tc:#e8777b}.t2{--tc:#6fcf97}.t3{--tc:#7fb8e8}.t4{--tc:#b9a3ec}.t5{--tc:#b8c4cc}
+.bar{display:flex;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--tc);color:var(--ink);border-radius:999px;padding:2px 12px 2px 4px;cursor:pointer}
+.chip .spr{width:32px;height:32px;border-radius:999px}
+.chip b{background:var(--tc);color:#12263a;border-radius:999px;padding:0 7px;font-size:13px}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+.mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.row{display:flex;align-items:center;gap:8px;background:var(--card);border-bottom:1px solid var(--line);padding:4px 8px}
+.nm{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.cl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);padding:6px 8px;border-radius:6px}
+.cl input[type=file]{width:auto;border:0;background:none;padding:0;max-width:200px}
+.mute{color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+#toast.bad{background:var(--hot);color:#fff}
+</style></head>
+<body><div id="app"></div><div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SB_URL="PASTE_YOUR_SUPABASE_URL_HERE",SB_KEY="PASTE_YOUR_PUBLISHABLE_KEY_HERE";
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).normalize("NFD").replace(/[^a-zA-Z0-9]/g,"").toLowerCase();
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const mine=s=>ls.get("dl")[s]||{};
+const keep=(s,o)=>{const k=ls.get("dl");k[s]=Object.assign({},k[s],o);ls.set("dl",k)};
+let tm;
+const say=(m,bad)=>{const t=$("#toast");t.textContent=m;t.className=bad?"bad show":"show";clearTimeout(tm);tm=setTimeout(()=>t.className="",5000)};
+async function rpc(fn,a){const r=await sb.rpc(fn,a);if(r.error)throw new Error(r.error.message);return r.data}
+const run=async f=>{try{return await f()}catch(e){say(e.message||String(e),true)}};
+async function all(mk){let o=[],f=0;for(;;){const r=await mk().range(f,f+999);if(r.error)throw r.error;o=o.concat(r.data);if(r.data.length<1000)return o;f+=1000}}
+function shrink(f){return new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=c.height=96;const x=c.getContext("2d"),s=Math.min(i.width,i.height);x.drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,96,96);r(c.toDataURL("image/webp",.8))};i.src=URL.createObjectURL(f)})}
+let PK=[],BY=new Map();
+async function loadPK(){if(PK.length)return;PK=await all(()=>sb.from("pokemon").select("*").order("dex"));BY=new Map(PK.map(p=>[p.dex,p]))}
+const spr=p=>p&&/^https:\/\//.test(p.sprite_url||"")?`<img class="spr" loading="lazy" src="${esc(p.sprite_url)}" alt="">`:'<span class="spr"></span>';
+const logo=c=>/^data:image\/[a-z+]+;base64,[A-Za-z0-9+\/=]+$/.test(c.logo_url||"")?`<img class="lgo" src="${c.logo_url}" alt="">`:"";
+const page=(t,b)=>{$("#app").innerHTML=`<header><a class="hm" href="#/">Draft League</a><h1>${esc(t)}</h1></header>${b}`;scrollTo(0,0)};
+const go=h=>{location.hash=h};
+let cleanup=()=>{};
+function route(){cleanup();cleanup=()=>{};const p=(location.hash.slice(1)||"/").split("/");
+ if(p[1]==="admin")return admin();if(p[1]==="create")return create();if(p[1]==="l")return league(p[2]);
+ if(p[1]==="c")return coachLink(p[2]);if(p[1]==="j")return joinPage(p[2]);home()}
+window.addEventListener("hashchange",route);
+
+function home(){
+ page("Draft League",`<p class="mute">Enter a code to open a league, join as a coach, or manage your league.</p>
+ <div class="row2"><input id="code" placeholder="Join code, organizer code or coach link code"><button class="btn" id="go">Continue</button></div>
+ <p><a href="#/create">Create a league</a> with an invite code. <a href="#/admin">Admin</a></p>`);
+ $("#go").onclick=()=>run(async()=>{const c=$("#code").value.trim();if(!c)return;const w=await rpc("whoami",{p_code:c});
+  if(w.role==="organizer"){keep(w.slug,{to:c.toUpperCase()});go("/l/"+w.slug)}
+  else if(w.role==="join")go("/j/"+c.toUpperCase());
+  else if(w.role==="coach"){keep(w.slug,{token:c,coach:w.coach_id});go("/l/"+w.slug)}
+  else say("That code wasn’t found.",true)});
+}
+const SP={"nidoran-f":"Nidoran-F","nidoran-m":"Nidoran-M","mr-mime":"Mr. Mime","mime-jr":"Mime Jr.","mr-rime":"Mr. Rime","type-null":"Type: Null","farfetchd":"Farfetch’d","sirfetchd":"Sirfetch’d","flabebe":"Flabébé","ho-oh":"Ho-Oh","porygon-z":"Porygon-Z","jangmo-o":"Jangmo-o","hakamo-o":"Hakamo-o","kommo-o":"Kommo-o","wo-chien":"Wo-Chien","chien-pao":"Chien-Pao","ting-lu":"Ting-Lu","chi-yu":"Chi-Yu"};
+const fmt=s=>SP[s]||s.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ");
+function admin(){
+ page("Admin",`<div class="form"><label class="f">Admin password<input id="pw" type="password"></label>
+ <label class="f">Note for the invite (optional)<input id="note"></label>
+ <div><button class="btn" id="mk">Make invite code</button> <button class="ghost" id="li">Show invites</button> <button class="ghost" id="sd">Load all Pokémon (run once)</button></div><div id="out"></div></div>`);
+ const pw=()=>$("#pw").value;
+ $("#mk").onclick=()=>run(async()=>{const c=await rpc("admin_make_invite",{p_secret:pw(),p_note:$("#note").value||null});$("#out").innerHTML=`<p class="code">${esc(c)}</p><p class="mute">Give this to the organizer. It works once.</p>`});
+ $("#li").onclick=()=>run(async()=>{const r=await rpc("admin_list_invites",{p_secret:pw()});$("#out").innerHTML=r.map(i=>`<p><b>${esc(i.code)}</b> ${i.used_league_id?"used":"unused"} ${esc(i.note||"")}</p>`).join("")||"No invites yet."});
+ $("#sd").onclick=()=>run(async()=>{$("#out").textContent="Fetching the Pokémon list…";const j=await(await fetch("https://pokeapi.co/api/v2/pokemon-species?limit=1025")).json();
+  const rows=j.results.map(x=>{const d=+x.url.split("/").filter(Boolean).pop();return{dex:d,name:fmt(x.name),sprite:"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"+d+".png"}});
+  for(let i=0;i<rows.length;i+=250){await rpc("admin_seed_pokemon",{p_secret:pw(),p_rows:rows.slice(i,i+250)});$("#out").textContent="Loaded "+Math.min(i+250,rows.length)+" of "+rows.length}
+  $("#out").textContent="Done. All "+rows.length+" Pokémon are loaded."});
+}
+function create(){
+ page("Create a league",`<div class="form"><label class="f">Invite code<input id="iv"></label><label class="f">League name<input id="nm"></label><label class="f">Roster size<input id="ro" type="number" value="8"></label><label class="f">Seconds per pick<input id="sc" type="number" value="90"></label><div><button class="btn" id="mk">Create league</button></div><div id="out"></div></div>`);
+ $("#mk").onclick=()=>run(async()=>{const r=await rpc("create_league",{p_invite:$("#iv").value,p_name:$("#nm").value,p_roster:+$("#ro").value||8,p_seconds:+$("#sc").value||90});keep(r.slug,{to:r.to_code,join:r.join_code});
+  $("#out").innerHTML=`<div class="note"><p>Save these codes now. This browser remembers them, but only on this device.</p><p>Organizer code: <b class="code">${esc(r.to_code)}</b></p><p>Join code for coaches: <b class="code">${esc(r.join_code)}</b></p><p><a class="btn" href="#/l/${esc(r.slug)}">Open your league</a></p></div>`});
+}
+async function coachLink(t){await run(async()=>{const w=await rpc("whoami",{p_code:t});if(w.role!=="coach"){page("Coach link","<p>That link wasn’t found.</p>");return}keep(w.slug,{token:t,coach:w.coach_id});go("/l/"+w.slug)})}
+async function joinPage(code){
+ page("Join a league","<p class='mute'>Checking code…</p>");
+ await run(async()=>{const w=await rpc("whoami",{p_code:code});if(w.role!=="join"){page("Join a league","<p>That join code wasn’t found.</p>");return}
+  page("Join a league",`<div class="form"><label class="f">Your name<input id="jn"></label><label class="f">Team name<input id="jt"></label><label class="f">Team logo (optional)<input id="jl" type="file" accept="image/*"></label><div><button class="btn" id="jg">Join league</button></div></div>`);
+  let lg=null;$("#jl").onchange=async e=>{const f=e.target.files[0];if(f)lg=await shrink(f)};
+  $("#jg").onclick=()=>run(async()=>{const r=await rpc("join_league",{p_join:code,p_name:$("#jn").value,p_team:$("#jt").value,p_logo:lg});keep(r.slug,{token:r.token,coach:r.coach_id});go("/l/"+r.slug)})});
+}
+
+let L=null,ME=null,view="draft",q="",tf="",sel=null,T=null;
+async function fetchL(slug){
+ const g=await sb.from("leagues").select("*").eq("slug",slug).maybeSingle();const lg=g.data;if(!lg)return null;
+ const[co,ti,lp,pk]=await Promise.all([sb.from("coaches").select("*").eq("league_id",lg.id),sb.from("tiers").select("*").eq("league_id",lg.id).order("sort_order"),all(()=>sb.from("league_pokemon").select("dex,tier_id,banned").eq("league_id",lg.id).order("dex")),sb.from("picks").select("*").eq("league_id",lg.id).order("pick_number")]);
+ return{lg,coaches:(co.data||[]).sort((a,b)=>(a.draft_position||99)-(b.draft_position||99)||a.created_at.localeCompare(b.created_at)),tiers:ti.data||[],lp:new Map(lp.map(x=>[x.dex,x])),picks:pk.data||[]};
+}
+async function reload(){const n=await fetchL(L.lg.slug);if(n){L=n;paint()}}
+async function league(slug){
+ page("Loading","<p class='mute'>Loading league…</p>");
+ await run(async()=>{
+  await loadPK();L=await fetchL(slug);
+  if(!L){page("Not found","<p>We couldn’t find that league.</p>");return}
+  ME=mine(slug).coach||null;view="draft";q="";tf="";sel=null;T=null;
+  page(L.lg.name,'<nav id="tabs"></nav><div id="body"></div>');paint();
+  const id=L.lg.id;let t;const re=()=>{clearTimeout(t);t=setTimeout(reload,300)};
+  const ch=sb.channel("l"+id);
+  ["picks","coaches","league_pokemon"].forEach(tb=>ch.on("postgres_changes",{event:"*",schema:"public",table:tb,filter:"league_id=eq."+id},re));
+  ch.on("postgres_changes",{event:"*",schema:"public",table:"leagues",filter:"id=eq."+id},re);ch.subscribe();
+  const poll=setInterval(re,20000),tick=setInterval(clock,1000);
+  cleanup=()=>{sb.removeChannel(ch);clearInterval(poll);clearInterval(tick);clearTimeout(t);L=null};
+ });
+}
+const N=()=>L.coaches.length,done=()=>L.picks.length,total=()=>N()*L.lg.roster_size;
+const slot=j=>{const n=N(),r=Math.floor(j/n),p=j%n;return r%2?n-1-p:p};
+const curCoach=()=>L.lg.status==="drafting"&&done()<total()?L.coaches[slot(done())]:null;
+const nm=c=>c.team_name||c.name;
+const tierName=id=>(L.tiers.find(t=>t.id===id)||{}).name||"";
+const tierIdx=id=>Math.max(0,L.tiers.findIndex(t=>t.id===id));
+const mon=d=>BY.get(d)||{dex:d,name:"#"+d};
+const canPick=()=>{const c=curCoach(),m=mine(L.lg.slug);return !!c&&(!!m.to||(!!ME&&ME===c.id))};
+function tabs(){const m=mine(L.lg.slug);$("#tabs").innerHTML=[["draft","Draft room"]].concat(m.to?[["manage","Manage"]]:[]).map(a=>`<button class="tab ${view===a[0]?"on":""}" data-v="${a[0]}">${a[1]}</button>`).join("")}
+function paint(){if(!L)return;tabs();
+ if(view==="manage"&&mine(L.lg.slug).to){if(!$("#mg"))buildManage();else{fillCoachList();fillCtl()}}
+ else{view="draft";if(!$("#board"))buildDraft();fillClock();fillTeams();fillBoard();fillSel()}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-v],[data-p]");if(!b||b.disabled)return;if(b.dataset.v){view=b.dataset.v;paint()}else{sel=+b.dataset.p;fillSel()}});
+function buildDraft(){const m=mine(L.lg.slug),base=location.origin+location.pathname;
+ $("#body").innerHTML=`<section class="clock" id="clock"></section>${m.token&&!m.to?`<p class="note">Your personal link. Keep it to rejoin on another device: <b>${esc(base+"#/c/"+m.token)}</b></p>`:""}<div id="sel"></div><section class="rosters" id="teams"></section><div class="bar"><input id="q" placeholder="Search available Pokémon" value="${esc(q)}"><select id="tf"><option value="">All tiers</option>${L.tiers.map(t=>`<option value="${t.id}" ${tf===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select></div><div id="board" class="chips"></div>`;
+ $("#q").oninput=e=>{q=e.target.value;fillBoard()};$("#tf").onchange=e=>{tf=e.target.value;fillBoard()}}
+function fillClock(){const lg=L.lg,c=curCoach(),i=done(),n=N();let h;
+ if(lg.status==="setup")h=`<h2>The draft hasn’t started</h2><p>${n} coach${n==1?"":"es"} so far.</p>`;
+ else if(lg.status==="done")h="<h2>Draft complete</h2>";
+ else{const nx=[1,2,3,4,5].filter(k=>i+k<total()).map(k=>nm(L.coaches[slot(i+k)])).join(", ");
+  h=`<p>Round ${Math.floor(i/n)+1}, pick ${i+1} of ${total()}</p><h2>${esc(nm(c))} ${ME&&ME===c.id?"(you) ":""}is on the clock</h2><p>Time left: <b id="clk"></b></p><p>Up next: ${esc(nx)||"nobody"}</p>`}
+ $("#clock").innerHTML=h;clock()}
+function clock(){const e=$("#clk");if(!e||!L||!L.lg.turn_started_at)return;const s=L.lg.pick_seconds-Math.floor((Date.now()-new Date(L.lg.turn_started_at))/1000);e.textContent=s>=0?Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"over time"}
+function fillTeams(){const cur=curCoach();
+ $("#teams").innerHTML=L.coaches.map(c=>{const cp=L.picks.filter(p=>p.coach_id===c.id);
+  return `<div class="team ${cur&&cur.id===c.id?"cur":""}"><h3>${logo(c)}${esc(nm(c))}</h3>${c.team_name?`<div class="mute">${esc(c.name)}</div>`:""}<div>${L.tiers.map(t=>`<span class="cnt">${esc(t.name)} ${cp.filter(p=>(L.lp.get(p.dex)||{}).tier_id===t.id).length}${t.pick_limit?"/"+t.pick_limit:""}</span>`).join("")}</div><ol>${cp.map(p=>{const ti=(L.lp.get(p.dex)||{}).tier_id;return `<li>${spr(mon(p.dex))}<b class="tg t${tierIdx(ti)}">${esc(tierName(ti))}</b>${esc(mon(p.dex).name)}</li>`}).join("")}</ol></div>`}).join("")||'<p class="mute">No coaches yet.</p>'}
+function fillBoard(){const taken=new Set(L.picks.map(p=>p.dex));
+ let list=[...L.lp.values()].filter(x=>x.tier_id&&!x.banned&&!taken.has(x.dex)).map(x=>Object.assign({},mon(x.dex),{t:x.tier_id}));
+ list=list.filter(m=>(!tf||m.t===tf)&&m.name.toLowerCase().includes(q.toLowerCase()));
+ const ok=L.lg.status==="drafting"&&canPick();
+ $("#board").innerHTML=list.slice(0,300).map(m=>`<button class="chip t${tierIdx(m.t)}" data-p="${m.dex}" ${ok?"":"disabled"}>${spr(m)}<b>${esc(tierName(m.t))}</b>${esc(m.name)}</button>`).join("")||'<p class="mute">Nothing available matches. The organizer needs to rank Pokémon in the Manage tab first.</p>'}
+function fillSel(){const e=$("#sel");if(!e)return;const c=curCoach();if(sel==null||!c){e.innerHTML="";return}
+ e.innerHTML=`<div class="note">Draft <b>${esc(mon(sel).name)}</b> for ${esc(nm(c))}? <button class="btn" id="yes">Draft</button> <button class="ghost" id="no">Cancel</button></div>`;
+ $("#yes").onclick=()=>run(async()=>{const m=mine(L.lg.slug);await rpc("make_pick",{p_actor:m.to||m.token,p_dex:sel});sel=null;await reload()});
+ $("#no").onclick=()=>{sel=null;fillSel()}}
+
+function initT(){const tn=Object.fromEntries(L.tiers.map(t=>[t.id,t.name]));
+ T={tiers:L.tiers.length?L.tiers.map(t=>t.name+(t.pick_limit?":"+t.pick_limit:"")).join("\n"):"S:1\nA:2\nB:3\nC:2",assign:new Map()};
+ L.lp.forEach(x=>{if(x.tier_id&&tn[x.tier_id])T.assign.set(x.dex,tn[x.tier_id])})}
+const parseTiers=()=>$("#tt").value.split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const p=s.split(":"),l=parseInt(p[1]);return{name:p[0].trim(),limit:l>0?l:null}});
+function buildManage(){const lg=L.lg,m=mine(lg.slug),base=location.origin+location.pathname,dis=lg.status!=="setup"?"disabled":"";
+ if(!T)initT();
+ $("#body").innerHTML=`<div id="mg" class="form">${lg.status!=="setup"?'<p class="note">The draft has started. Reset it to change the setup.</p>':""}
+ <div class="note"><p>Spectator link: <b>${esc(base+"#/l/"+lg.slug)}</b></p><p>Coach join code: <b class="code">${esc(m.join||"(shown when the league was created)")}</b></p></div>
+ <h3>League settings</h3>
+ <label class="f">League name<input id="s-n" value="${esc(lg.name)}" ${dis}></label>
+ <label class="f">Roster size<input id="s-r" type="number" value="${lg.roster_size}" ${dis}></label>
+ <label class="f">Seconds per pick<input id="s-s" type="number" value="${lg.pick_seconds}" ${dis}></label>
+ <div><button class="btn" id="save-s" ${dis}>Save settings</button></div>
+ <h3>Coaches</h3><div id="clist"></div>
+ <label class="f">Add coaches<small>One per line as Coach - Team name, like Aldwin - Mossdeep Mimikyus. Coaches can also join with the join code.</small><textarea id="ac" ${dis}></textarea></label>
+ <div><button class="btn" id="add-c" ${dis}>Add coaches</button></div>
+ <h3>Tiers and Pokémon</h3>
+ <label class="f">Tiers and pick limits<small>One per line as name:limit, best tier first. Example: S:1. Leave the limit off for no limit.</small><textarea id="tt" ${dis}>${esc(T.tiers)}</textarea></label>
+ <label class="f">Paste Pokémon with tiers<small>One per line, like Bulbasaur - S, or two columns copied from Google Sheets.</small><textarea id="pp" ${dis}></textarea></label>
+ <div><button class="ghost" id="ap" ${dis}>Apply pasted list</button></div>
+ <input id="mq" placeholder="Search Pokémon by name or dex number"><div id="ml" class="mlist"></div>
+ <div><button class="btn" id="save-p" ${dis}>Save tiers and Pokémon</button></div>
+ <h3>Draft controls</h3><div id="ctl"></div></div>`;
+ $("#save-s").onclick=()=>run(async()=>{await rpc("save_settings",{p_to:m.to,p_name:$("#s-n").value,p_roster:+$("#s-r").value||8,p_seconds:+$("#s-s").value||90});await reload();say("Saved")});
+ $("#add-c").onclick=()=>run(async()=>{const rows=$("#ac").value.split("\n").map(s=>s.trim()).filter(Boolean),tok=ls.get("tok");
+  try{for(const s of rows){const p=s.split(/\s+[-–—]\s+/);const r=await rpc("add_coach",{p_to:m.to,p_name:p[0],p_team:p.slice(1).join(" - ")});tok[r.coach_id]=r.token}}finally{ls.set("tok",tok)}
+  $("#ac").value="";await reload()});
+ $("#clist").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.cp)navigator.clipboard.writeText(b.dataset.cp).then(()=>say("Link copied"),()=>say(b.dataset.cp));
+  if(b.dataset.rm)run(async()=>{await rpc("remove_coach",{p_to:m.to,p_coach:b.dataset.rm});await reload()})};
+ $("#clist").onchange=e=>{const id=e.target.dataset.l,f=e.target.files&&e.target.files[0];if(id&&f)run(async()=>{const c=L.coaches.find(x=>x.id===id);await rpc("update_coach",{p_to:m.to,p_coach:id,p_name:c.name,p_team:c.team_name,p_logo:await shrink(f)});await reload()})};
+ $("#tt").oninput=e=>{T.tiers=e.target.value;fillML()};
+ $("#mq").oninput=fillML;
+ $("#ml").onchange=e=>{const d=e.target.dataset.d;if(d){if(e.target.value)T.assign.set(+d,e.target.value);else T.assign.delete(+d)}};
+ $("#ap").onclick=()=>{const names=parseTiers().map(t=>t.name),NM=new Map(PK.map(p=>[norm(p.name),p.dex])),bad=[];let ok=0;
+  $("#pp").value.split("\n").forEach(r=>{r=r.trim();if(!r)return;let n=r,t="";const x=r.split(/\t+/);
+   if(x.length>1){n=x[0];t=x[1].trim()}else{const k=r.match(/^(.+?)\s+[-–—]\s+(\S+)$/);if(k){n=k[1];t=k[2]}}
+   const d=NM.get(norm(n)),tn=names.find(a=>a.toLowerCase()===t.toLowerCase());
+   if(!d||(t&&!tn)){bad.push(r);return}if(!t)return;T.assign.set(d,tn);ok++});
+  $("#pp").value=bad.join("\n");fillML();say(ok+" ranked."+(bad.length?" "+bad.length+" lines didn’t match and were left in the box.":""),bad.length>0)};
+ $("#save-p").onclick=()=>run(async()=>{const names=parseTiers().map(t=>t.name);
+  await rpc("save_pool",{p_to:m.to,p_tiers:parseTiers(),p_assign:[...T.assign].filter(a=>names.includes(a[1])).map(a=>({dex:a[0],tier:a[1]}))});await reload();say("Saved")});
+ fillCoachList();fillML();fillCtl()}
+function fillCoachList(){const e=$("#clist");if(!e)return;const tok=ls.get("tok"),base=location.origin+location.pathname,dis=L.lg.status!=="setup"?"disabled":"";
+ e.innerHTML=L.coaches.map(c=>`<div class="cl">${logo(c)||'<span class="ph"></span>'}<span class="nm">${esc(c.name)}${c.team_name?" - "+esc(c.team_name):""}</span><input type="file" accept="image/*" data-l="${c.id}">${tok[c.id]?`<button class="ghost" data-cp="${esc(base+"#/c/"+tok[c.id])}">Copy link</button>`:""}<button class="ghost" data-rm="${c.id}" ${dis}>Remove</button></div>`).join("")||'<p class="mute">No coaches yet.</p>'}
+function fillML(){const names=parseTiers().map(t=>t.name),f=$("#mq").value.toLowerCase(),dis=L.lg.status!=="setup"?"disabled":"";
+ const list=PK.filter(p=>p.name.toLowerCase().includes(f)||String(p.dex)===f);
+ $("#ml").innerHTML=(PK.length?"":'<p class="note">No Pokémon are loaded yet. Open the Admin page and press “Load all Pokémon”.</p>')+list.slice(0,150).map(p=>`<label class="row">${spr(p)}<span class="nm">#${p.dex} ${esc(p.name)}</span><select data-d="${p.dex}" ${dis}><option value="">Unranked</option>${names.map(n=>`<option ${T.assign.get(p.dex)===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`).join("")+(list.length>150?'<p class="mute">Showing the first 150. Search to narrow it down.</p>':"")}
+function fillCtl(){const e=$("#ctl");if(!e)return;const s=L.lg.status,m=mine(L.lg.slug);
+ e.innerHTML=s==="setup"?'<button class="btn" id="st">Start draft and shuffle order</button>':'<button class="ghost" id="un">Undo last pick</button> <button class="ghost" id="rs">Reset draft</button>';
+ const a=(id,fn)=>{const b=$(id);if(b)b.onclick=()=>run(async()=>{await fn();await reload()})};
+ a("#st",async()=>{await rpc("start_draft",{p_to:m.to});view="draft"});
+ a("#un",()=>rpc("undo_pick",{p_to:m.to}));
+ let arm=false;const r=$("#rs");
+ if(r)r.onclick=()=>{if(!arm){arm=true;r.textContent="Tap again to confirm reset";setTimeout(()=>{arm=false;r.textContent="Reset draft"},4000);return}run(async()=>{await rpc("reset_draft",{p_to:m.to});T=null;await reload()})}}
+route();
+</script></body></html>
