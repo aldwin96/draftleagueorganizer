@@ -66,6 +66,7 @@ textarea{min-height:90px}
 .col h3{margin:0;font-size:18px}
 .col .chip{border-radius:8px;padding-right:8px}
 #board{margin-top:10px}
+.chip.sp{background:color-mix(in srgb,var(--tc) 16%,var(--card))}
 .gone{text-decoration:line-through;opacity:.5;filter:grayscale(.7)}
 .divl{flex-basis:100%;border-top:2px dashed var(--line);margin-top:6px;padding-top:4px;color:var(--mute);font-size:13px}
 .tcount{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
@@ -132,6 +133,7 @@ function aliases(n){const o=[norm(n)],R={Alolan:"alola",Galarian:"galar",Hisuian
  else if(m=n.match(/^Primal (.+)$/))o.push(norm(m[1])+"primal");
  if(m=n.match(/^(.+) \((Male|Female)\)$/)){o.push(norm(m[2]+m[1]),norm(m[1]+m[2][0]));if(m[2]==="Male")o.push(norm(m[1]))}
  return o}
+const lbl=i=>i.finished?"finished":i.status==="done"?"draft complete":i.status==="drafting"?"drafting":"setting up";
 const FI=new Set();
 async function addForms(j,rows){const sp=new Map(j.results.map(x=>[x.name,+x.url.split("/").filter(Boolean).pop()]));
  const a=await(await fetch("https://pokeapi.co/api/v2/pokemon?limit=2000")).json();
@@ -146,7 +148,7 @@ function admin(){
  <div><button class="btn" id="mk">Make invite code</button> <button class="ghost" id="li">Show invites</button> <button class="ghost" id="sd">Load Pokémon and types (safe to run again)</button></div><div id="out"></div></div>`);
  const pw=()=>$("#pw").value;
  $("#mk").onclick=()=>run(async()=>{const c=await rpc("admin_make_invite",{p_secret:pw(),p_note:$("#note").value||null});$("#out").innerHTML=`<p class="code">${esc(c)}</p><p class="mute">Give this to the organizer. It works once.</p>`});
- $("#li").onclick=()=>run(async()=>{const r=await rpc("admin_list_invites",{p_secret:pw()});$("#out").innerHTML=r.map(i=>`<p><b>${esc(i.code)}</b> ${i.used_league_id?"used":"unused"} ${esc(i.note||"")}</p>`).join("")||"No invites yet."});
+ $("#li").onclick=()=>run(async()=>{const r=await rpc("admin_list_invites",{p_secret:pw()});$("#out").innerHTML=r.map(i=>`<p><b>${esc(i.code)}</b> - ${i.used?`${esc(i.league_name)} - ${lbl(i)} - <a href="#/s/${esc(i.slug)}" target="_blank" rel="noopener">spectator view</a>`:"unused"}${i.note?" ("+esc(i.note)+")":""}</p>`).join("")||"No invites yet."});
  $("#sd").onclick=()=>run(async()=>{$("#out").textContent="Fetching the Pokémon list…";const j=await(await fetch("https://pokeapi.co/api/v2/pokemon-species?limit=1025")).json();
   const rows=j.results.map(x=>{const d=+x.url.split("/").filter(Boolean).pop();return{dex:d,species:d,name:fmt(x.name),sprite:"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"+d+".png"}});
   $("#out").textContent="Fetching forms…";await addForms(j,rows);for(let i=0;i<rows.length;i+=250){await rpc("admin_seed_pokemon",{p_secret:pw(),p_rows:rows.slice(i,i+250)});$("#out").textContent="Loaded "+Math.min(i+250,rows.length)+" of "+rows.length}
@@ -157,9 +159,9 @@ function admin(){
   $("#out").textContent="Done. All "+rows.length+" Pokémon and their types are loaded."});
 }
 function create(){
- page("Create a league",`<div class="form"><label class="f">Invite code<input id="iv"></label><label class="f">League name<input id="nm"></label><label class="f">Draft format<select id="fm"><option value="tier">Tier list</option><option value="semi_point">Semi-point tiers (budget)</option></select></label><label class="f">Maximum roster size<input id="ro" type="number" value="8"></label><label class="f">Minimum roster size<small>Leave empty to require the maximum</small><input id="mr" type="number"></label><div id="pt" class="form" hidden><label class="f">Points budget per coach<input id="bu" type="number" value="100"></label><label class="f">Minimum price of any Pokémon<small>Keeps coaches able to reach the minimum roster</small><input id="mp" type="number" value="1"></label></div><label class="f">Seconds per pick<input id="sc" type="number" value="90"></label><div><button class="btn" id="mk">Create league</button></div><div id="out"></div></div>`);
+ page("Create a league",`<div class="form"><label class="f">Invite code<input id="iv"></label><label class="f">League name<input id="nm"></label><label class="f">Draft format<select id="fm"><option value="tier">Tier list</option><option value="semi_point">Semi-point tiers (budget)</option></select></label><label class="f">Maximum roster size<input id="ro" type="number" value="8"></label><label class="f">Minimum roster size<small>Leave empty to require the maximum</small><input id="mr" type="number"></label><div id="pt" class="form" hidden><label class="f">Points budget per coach<input id="bu" type="number" value="100"></label></div><label class="f">Seconds per pick<input id="sc" type="number" value="90"></label><div><button class="btn" id="mk">Create league</button></div><div id="out"></div></div>`);
  $("#fm").onchange=()=>{$("#pt").hidden=$("#fm").value!=="semi_point"};
- $("#mk").onclick=()=>run(async()=>{const sp=$("#fm").value==="semi_point";const r=await rpc("create_league",{p_invite:$("#iv").value,p_name:$("#nm").value,p_roster:+$("#ro").value||8,p_seconds:+$("#sc").value||90,p_pricing:$("#fm").value,p_budget:sp?(+$("#bu").value||null):null,p_min_roster:+$("#mr").value||null,p_min_price:+$("#mp").value||1});keep(r.slug,{to:r.to_code,join:r.join_code});
+ $("#mk").onclick=()=>run(async()=>{const sp=$("#fm").value==="semi_point";const r=await rpc("create_league",{p_invite:$("#iv").value,p_name:$("#nm").value,p_roster:+$("#ro").value||8,p_seconds:+$("#sc").value||90,p_pricing:$("#fm").value,p_budget:sp?(+$("#bu").value||null):null,p_min_roster:+$("#mr").value||null});keep(r.slug,{to:r.to_code,join:r.join_code});
   $("#out").innerHTML=`<div class="note"><p>Save these codes now. This browser remembers them, but only on this device.</p><p>Organizer code: <b class="code">${esc(r.to_code)}</b></p><p>Join code for coaches: <b class="code">${esc(r.join_code)}</b></p><p><a class="btn" href="#/l/${esc(r.slug)}">Open your league</a></p></div>`});
 }
 async function coachLink(t){await run(async()=>{const w=await rpc("whoami",{p_code:t});if(w.role!=="coach"){page("Coach link","<p>That link wasn’t found.</p>");return}keep(w.slug,{token:t,coach:w.coach_id});go("/l/"+w.slug)})}
@@ -171,7 +173,7 @@ async function joinPage(code){
   $("#jg").onclick=()=>run(async()=>{const r=await rpc("join_league",{p_join:code,p_name:$("#jn").value,p_team:$("#jt").value,p_logo:lg});flash="You’re registered. The organizer will verify you and then send you your draft code. Enter that code on this page to draft.";go("/")})});
 }
 
-let L=null,ME=null,view="draft",q="",tf="",ty="",so="dex",vm="cols",sel=null,T=null,CODES={},flash="",rs="order",armRp="";
+let L=null,ME=null,view="draft",q="",tf="",ty="",so="alpha",vm="cols",sel=null,T=null,CODES={},flash="",rs="order",armRp="";
 async function fetchL(slug){
  const g=await sb.from("leagues").select("*").eq("slug",slug).maybeSingle();const lg=g.data;if(!lg)return null;
  const[co,ti,lp,pk,sk]=await Promise.all([sb.from("coaches").select("*").eq("league_id",lg.id),sb.from("tiers").select("*").eq("league_id",lg.id).order("sort_order"),all(()=>sb.from("league_pokemon").select("dex,tier_id,banned").eq("league_id",lg.id).order("dex")),sb.from("picks").select("*").eq("league_id",lg.id).order("pick_number"),sb.from("skips").select("*").eq("league_id",lg.id).order("turn")]);
@@ -206,7 +208,14 @@ const ISP=()=>L.lg.pricing==="semi_point";
 const pr=d=>{const t=L.tiers.find(x=>x.id===(L.lp.get(d)||{}).tier_id);return t&&t.points!=null?t.points:0};
 const spent=cid=>L.picks.filter(p=>p.coach_id===cid).reduce((a,p)=>a+pr(p.dex),0);
 const mnR=()=>L.lg.min_roster||L.lg.roster_size;
-const finished=c=>!!c.done||L.picks.filter(p=>p.coach_id===c.id).length>=L.lg.roster_size||(ISP()&&(L.lg.budget||0)-spent(c.id)<L.lg.min_price);
+const cheap=c=>{let m=Infinity;const gone=new Set(L.picks.map(p=>p.dex));L.tiers.forEach(t=>{if(t.points==null)return;if(t.pick_limit&&L.picks.filter(p=>p.coach_id===c.id&&(L.lp.get(p.dex)||{}).tier_id===t.id).length>=t.pick_limit)return;for(const x of L.lp.values())if(x.tier_id===t.id&&!x.banned&&!gone.has(x.dex)){m=Math.min(m,t.points);break}});return m};
+function reserveOk(cid,t0){const mine0=L.picks.filter(p=>p.coach_id===cid),gone=new Set(L.picks.map(p=>p.dex)),tid=p=>(L.lp.get(p.dex)||{}).tier_id;
+ if(t0.pick_limit&&mine0.filter(p=>tid(p)===t0.id).length>=t0.pick_limit)return false;
+ let need=Math.max(0,mnR()-mine0.length-1),cost=0;
+ const info=L.tiers.filter(t=>t.points!=null).map(t=>({t,avail:[...L.lp.values()].filter(x=>x.tier_id===t.id&&!x.banned&&!gone.has(x.dex)).length,used:mine0.filter(p=>tid(p)===t.id).length})).sort((a,b)=>a.t.points-b.t.points);
+ for(const i of info){const add=i.t.id===t0.id?1:0;let cap=i.avail-add;if(i.t.pick_limit)cap=Math.min(cap,i.t.pick_limit-i.used-add);if(cap>0&&need>0){const k=Math.min(cap,need);cost+=k*i.t.points;need-=k}}
+ return need===0&&L.lg.budget-spent(cid)-t0.points>=cost}
+const finished=c=>!!c.done||L.picks.filter(p=>p.coach_id===c.id).length>=L.lg.roster_size||(ISP()&&(L.lg.budget||0)-spent(c.id)<cheap(c));
 function fixL(){L.skips=L.skips.filter(x=>{const c=L.coaches.find(k=>k.id===x.coach_id);return x.filled||(c&&!finished(c))})}
 function tabs(){const m=mine(L.lg.slug),who=m.to?"organizer":(ME&&m.token?"coach "+((L.coaches.find(c=>c.id===ME)||{}).name||""):"spectator");
  $("#tabs").innerHTML=[["draft","Draft room"]].concat(m.to?[["manage","Manage"+(L.pending.length?" ("+L.pending.length+")":"")]]:[]).map(a=>`<button class="tab ${view===a[0]?"on":""}" data-v="${a[0]}">${a[1]}</button>`).join("")+(SPEC?`<span class="mute"> Spectator view. </span>`:`<span class="mute"> Signed in as ${esc(who)}. </span><a class="ghost" href="#/s/${esc(L.lg.slug)}" target="_blank" rel="noopener">Spectator view</a> <button class="ghost" data-lo="1">Log out</button>`)}
@@ -215,10 +224,11 @@ function paint(){if(!L)return;tabs();
  else{view="draft";if(!$("#board"))buildDraft();fillClock();fillTeams();fillBoard();fillSel()}}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-v],[data-p],[data-lo]");if(!b||b.disabled)return;if(b.dataset.lo){unkeep(L.lg.slug);go("/")}else if(b.dataset.v){view=b.dataset.v;paint()}else{sel=+b.dataset.p;fillSel()}});
 function buildDraft(){const m=mine(L.lg.slug),base=location.origin+location.pathname;
- $("#body").innerHTML=`<section class="clock" id="clock"></section>${m.token&&!m.to?`<p class="note">Your personal link. Keep it to rejoin on another device: <b>${esc(base+"#/c/"+m.token)}</b></p>`:""}<div id="sel"></div><div class="bar"><span class="mute">Team rosters:</span><select id="rsort"><option value="order" ${rs==="order"?"selected":""}>By draft order</option><option value="tier" ${rs==="tier"?"selected":""}>By tier</option></select></div><section class="rosters" id="teams"></section><div class="bar"><input id="q" placeholder="Search available Pokémon" value="${esc(q)}"><select id="tf"><option value="">All tiers</option>${L.tiers.map(t=>`<option value="${t.id}" ${tf===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select><select id="ty"><option value="">All types</option>${TY.map(t=>`<option value="${t}" ${ty===t?"selected":""}>${t[0].toUpperCase()+t.slice(1)}</option>`).join("")}</select><select id="so"><option value="dex" ${so==="dex"?"selected":""}>Sort: dex number</option><option value="tier" ${so==="tier"?"selected":""}>Sort: tier</option>${ISP()?`<option value="price" ${so==="price"?"selected":""}>Sort: price</option>`:""}</select><button class="ghost" id="vm">${vm==="chips"?"View: chips":"View: tier columns"}</button><button class="ghost" id="cpt">Copy tier list</button></div><div id="board"></div>`;
+ $("#body").innerHTML=`<section class="clock" id="clock"></section>${m.token&&!m.to?`<p class="note">Your personal link. Keep it to rejoin on another device: <b>${esc(base+"#/c/"+m.token)}</b></p>`:""}<div id="sel"></div><div class="bar"><span class="mute">Team rosters:</span><select id="rsort"><option value="order" ${rs==="order"?"selected":""}>By draft order</option><option value="tier" ${rs==="tier"?"selected":""}>By tier</option></select></div><section class="rosters" id="teams"></section><div class="bar"><input id="q" placeholder="Search available Pokémon" value="${esc(q)}"><select id="tf"><option value="">All tiers</option>${L.tiers.map(t=>`<option value="${t.id}" ${tf===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select><select id="ty"><option value="">All types</option>${TY.map(t=>`<option value="${t}" ${ty===t?"selected":""}>${t[0].toUpperCase()+t.slice(1)}</option>`).join("")}</select><select id="so"><option value="alpha" ${so==="alpha"?"selected":""}>Sort: A-Z, special forms first</option><option value="dex" ${so==="dex"?"selected":""}>Sort: dex number</option><option value="tier" ${so==="tier"?"selected":""}>Sort: tier</option>${ISP()?`<option value="price" ${so==="price"?"selected":""}>Sort: price</option>`:""}</select><button class="ghost" id="vm">${vm==="chips"?"View: chips":"View: tier columns"}</button><button class="ghost" id="cpt">Copy tier list</button></div><div id="board"></div>`;
  $("#q").oninput=e=>{q=e.target.value;fillBoard()};$("#tf").onchange=e=>{tf=e.target.value;fillBoard()};$("#cpt").onclick=()=>copyTxt(tierText(),"Copied the tier list");$("#rsort").onchange=e=>{rs=e.target.value;fillTeams()};$("#ty").onchange=e=>{ty=e.target.value;fillBoard()};$("#so").onchange=e=>{so=e.target.value;fillBoard()};$("#vm").onclick=e=>{vm=vm==="chips"?"cols":"chips";e.target.textContent=vm==="chips"?"View: chips":"View: tier columns";fillBoard()}}
 function fillClock(){const lg=L.lg,c=curCoach(),i=lg.turn,n=N(),ow=L.skips.filter(s=>!s.filled);let h;
- if(lg.status==="setup")h=`<h2>The draft hasn’t started</h2><p>${n} coach${n==1?"":"es"} so far.</p>`;
+ if(lg.finished)h="<h2>This league is finished</h2><p>The results are final.</p>";
+ else if(lg.status==="setup")h=`<h2>The draft hasn’t started</h2><p>${n} coach${n==1?"":"es"} so far.</p>`;
  else if(lg.status==="done")h="<h2>Draft complete</h2>";
  else if(!c)h=`<h2>All regular turns are done</h2><p>${ow.length} skipped pick${ow.length==1?"":"s"} left for the organizer to fill.</p>`;
  else{const nx=[1,2,3,4,5].filter(k=>i+k<total()).map(k=>nm(L.coaches[slot(i+k)])).join(", ");
@@ -238,12 +248,13 @@ function fillBoard(){const gone=new Map(L.picks.map(p=>[p.dex,p.coach_id])),m0=m
  const all=[...L.lp.values()].filter(x=>x.tier_id&&!x.banned).map(x=>Object.assign({},mon(x.dex),{t:x.tier_id,gone:gone.has(x.dex)}));
  const cnt=Object.fromEntries(L.tiers.map(t=>[t.id,all.filter(m=>m.t===t.id&&!m.gone).length]));
  const list=all.filter(m=>(!tf||m.t===tf)&&(!ty||(m.types||[]).includes(ty))&&m.name.toLowerCase().includes(q.toLowerCase()));
- const sk=(a,b)=>so==="price"?pr(b.dex)-pr(a.dex)||(a.species||a.dex)-(b.species||b.dex)||a.dex-b.dex:so==="tier"?tierIdx(a.t)-tierIdx(b.t)||(a.species||a.dex)-(b.species||b.dex)||a.dex-b.dex:(a.species||a.dex)-(b.species||b.dex)||a.dex-b.dex;
+ const spc=m=>/^(Mega|Gigantamax|Primal|Eternamax) /.test(m.name),key=m=>m.name.replace(/^(Mega|Gigantamax|Primal|Eternamax) /,""),az=(a,b)=>(spc(b)-spc(a))||key(a).localeCompare(key(b))||a.name.localeCompare(b.name),dx=(a,b)=>(a.species||a.dex)-(b.species||b.dex)||a.dex-b.dex;
+ const sk=(a,b)=>so==="price"?pr(b.dex)-pr(a.dex)||az(a,b):so==="tier"?tierIdx(a.t)-tierIdx(b.t)||az(a,b):so==="dex"?dx(a,b):az(a,b);
  list.sort(sk);
- const ok=L.lg.status==="drafting"&&!L.lg.paused_at&&(canPick()||(!!m0.to&&L.skips.some(x=>!x.filled))||myOw);
- const rem=ME&&!m0.to&&ISP()?L.lg.budget-spent(ME):null,aff=m=>rem===null||pr(m.dex)<=rem;
+ const ok=L.lg.status==="drafting"&&!L.lg.paused_at&&!L.lg.finished&&(canPick()||(!!m0.to&&L.skips.some(x=>!x.filled))||myOw);
+ const rem=ME&&!m0.to&&ISP()?L.lg.budget-spent(ME):null,okT=rem===null?{}:Object.fromEntries(L.tiers.map(t=>[t.id,reserveOk(ME,t)])),aff=m=>rem===null||(pr(m.dex)<=rem&&okT[m.t]);
  const lab=m=>ISP()?pr(m.dex)+" pts":tierName(m.t);
- const b=m=>`<button class="chip t${tierIdx(m.t)}${m.gone?" gone":""}" data-p="${m.dex}" ${ok&&!m.gone&&aff(m)?"":"disabled"} ${m.gone?`title="Drafted by ${esc(nm(L.coaches.find(c=>c.id===gone.get(m.dex))||{name:"?"}))}"`:""}>${spr(m)}${vm==="chips"?`<b>${esc(lab(m))}</b>`:""}<span class="cn${m.name.length>14?" sm":""}">${esc(m.name)}</span></button>`;
+ const b=m=>`<button class="chip t${tierIdx(m.t)}${m.gone?" gone":""}${spc(m)?" sp":""}" data-p="${m.dex}" ${ok&&!m.gone&&aff(m)?"":"disabled"} ${m.gone?`title="Drafted by ${esc(nm(L.coaches.find(c=>c.id===gone.get(m.dex))||{name:"?"}))}"`:""}>${spr(m)}${vm==="chips"?`<b>${esc(lab(m))}</b>`:""}<span class="cn${m.name.length>14?" sm":""}">${esc(m.name)}</span></button>`;
  const av=list.filter(m=>!m.gone),dn=list.filter(m=>m.gone);
  $("#board").className=vm==="chips"?"chips":"cols";
  $("#board").innerHTML=!list.length?'<p class="mute">Nothing matches. The organizer needs to rank Pokémon in the Manage tab first.</p>':vm==="chips"
@@ -270,13 +281,13 @@ function initT(){const tn=Object.fromEntries(L.tiers.map(t=>[t.id,t.name]));
 const hint=()=>{const sp=$("#s-f").value==="semi_point";$("#th").textContent=sp?"One per line as name:points or name:points:limit, best tier first. Example: S:30:2 means 30 points, at most 2 per coach.":"One per line as name:limit, best tier first. Example: S:1. Leave the limit off for no limit."};
 const parseTiers0=()=>$("#tt").value.split("\n").map(s=>s.trim()).filter(Boolean).map(s=>{const p=s.split(":"),a=parseInt(p[1]),b=parseInt(p[2]),sp=$("#s-f")?$("#s-f").value==="semi_point":L.lg.pricing==="semi_point";return sp?{name:p[0].trim(),points:a>=0?a:0,limit:b>0?b:null}:{name:p[0].trim(),limit:a>0?a:null,points:null}});
 const parseTiers=parseTiers0;
-function buildManage(){const lg=L.lg,m=mine(lg.slug),base=location.origin+location.pathname,dis=lg.status!=="setup"?"disabled":"";
+function buildManage(){const lg=L.lg,m=mine(lg.slug),base=location.origin+location.pathname,dis=lg.status!=="setup"||lg.finished?"disabled":"";
  if(!T)initT();
  $("#body").innerHTML=`<div id="mg" class="form">${lg.status!=="setup"?'<p class="note">The draft has started. Reset it to change the setup.</p>':""}
  <div class="note"><p>Spectator link: <b>${esc(base+"#/s/"+lg.slug)}</b></p><p>Coach join code: <b class="code">${esc(m.join||"(shown when the league was created)")}</b></p></div>
  <h3>League settings</h3>
  <label class="f">League name<input id="s-n" value="${esc(lg.name)}" ${dis}></label>
- <label class="f">Draft format<select id="s-f" ${dis}><option value="tier" ${lg.pricing!=="semi_point"?"selected":""}>Tier list</option><option value="semi_point" ${lg.pricing==="semi_point"?"selected":""}>Semi-point tiers (budget)</option></select></label><label class="f">Maximum roster size<input id="s-r" type="number" value="${lg.roster_size}" ${dis}></label><label class="f">Minimum roster size<small>Empty means everyone must fill the maximum</small><input id="s-mr" type="number" value="${lg.min_roster||""}" ${dis}></label><label class="f">Points budget per coach<small>Semi-point format only</small><input id="s-b" type="number" value="${lg.budget||""}" ${dis}></label><label class="f">Minimum price of any Pokémon<small>Semi-point format only</small><input id="s-mp" type="number" value="${lg.min_price||1}" ${dis}></label>
+ <label class="f">Draft format<select id="s-f" ${dis}><option value="tier" ${lg.pricing!=="semi_point"?"selected":""}>Tier list</option><option value="semi_point" ${lg.pricing==="semi_point"?"selected":""}>Semi-point tiers (budget)</option></select></label><label class="f">Maximum roster size<input id="s-r" type="number" value="${lg.roster_size}" ${dis}></label><label class="f">Minimum roster size<small>Empty means everyone must fill the maximum</small><input id="s-mr" type="number" value="${lg.min_roster||""}" ${dis}></label><label class="f">Points budget per coach<small>Semi-point format only</small><input id="s-b" type="number" value="${lg.budget||""}" ${dis}></label>
  <label class="f">Seconds per pick<input id="s-s" type="number" value="${lg.pick_seconds}" ${dis}></label>
  <div><button class="btn" id="save-s" ${dis}>Save settings</button></div>
  <h3>Waiting for your approval</h3><div id="plist"></div><h3>Coaches</h3><div id="clist"></div>
@@ -289,7 +300,7 @@ function buildManage(){const lg=L.lg,m=mine(lg.slug),base=location.origin+locati
  <div class="bar"><input id="mq" placeholder="Search Pokémon by name or dex number"><select id="mg-gen"><option value="">All generations</option>${[1,2,3,4,5,6,7,8,9].map(g=>`<option value="${g}">Gen ${g}</option>`).join("")}</select><label class="mute"><input type="checkbox" id="mg-forms" checked style="width:auto"> Forms</label></div><label class="f">Format list (optional)<small>Paste the legal Pokémon for your format, one per line. The list below then shows only those. Clear the box to show everything again.</small><textarea id="mg-legal"></textarea></label><div id="ml" class="mlist"></div>
  <div><button class="btn" id="save-p" ${dis}>Save tiers and Pokémon</button></div>
  <h3>Draft controls</h3><div id="ctl"></div><h3>Drafted Pokémon</h3><p class="mute">Remove a wrongly drafted Pokémon. That coach gets a skipped pick to use any time.</p><div id="plog"></div><h3>Copy lists</h3><div class="bar"><button class="ghost" id="cp-c">Copy all coaches, draft codes and links</button><button class="ghost" id="cp-t">Copy Pokémon by tier</button><button class="ghost" id="cp-l">Copy as Name - Tier lines</button></div></div>`;
- $("#save-s").onclick=()=>run(async()=>{await rpc("save_settings",{p_to:m.to,p_name:$("#s-n").value,p_roster:+$("#s-r").value||8,p_seconds:+$("#s-s").value||90,p_pricing:$("#s-f").value,p_budget:+$("#s-b").value||null,p_min_roster:+$("#s-mr").value||null,p_min_price:+$("#s-mp").value||1});await reload();say("Saved")});
+ $("#save-s").onclick=()=>run(async()=>{await rpc("save_settings",{p_to:m.to,p_name:$("#s-n").value,p_roster:+$("#s-r").value||8,p_seconds:+$("#s-s").value||90,p_pricing:$("#s-f").value,p_budget:+$("#s-b").value||null,p_min_roster:+$("#s-mr").value||null});await reload();say("Saved")});
  $("#add-c").onclick=()=>run(async()=>{const rows=$("#ac").value.split("\n").map(s=>s.trim()).filter(Boolean);
   for(const s of rows){const p=s.split(/\s+[-–—]\s+/);await rpc("add_coach",{p_to:m.to,p_name:p[0],p_team:p.slice(1).join(" - ")})}
   $("#ac").value="";await reload()});
@@ -318,21 +329,24 @@ function buildManage(){const lg=L.lg,m=mine(lg.slug),base=location.origin+locati
  $("#cp-l").onclick=()=>copyTxt(tierLines(),"Copied Name - Tier lines");
  $("#plog").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.rp;if(armRp!==k){armRp=k;b.textContent="Tap again to remove";setTimeout(()=>{if(armRp===k){armRp="";b.textContent="Remove"}},4000);return}armRp="";run(async()=>{await rpc("remove_pick",{p_to:m.to,p_dex:+k});await reload();say("Removed. The coach now has a skipped pick.")})};
  fillCoachList();fillML();fillCtl();fillPlog()}
-function fillCoachList(){const e=$("#clist");if(!e)return;const dis=L.lg.status!=="setup"?"disabled":"";
+function fillCoachList(){const e=$("#clist");if(!e)return;const dis=L.lg.status!=="setup"||L.lg.finished?"disabled":"";
  const who=c=>`${logo(c)||'<span class="ph"></span>'}<span class="nm">${esc(c.name)}${c.team_name?" - "+esc(c.team_name):""}</span>`;
  e.innerHTML=L.coaches.map(c=>`<div class="cl">${who(c)}<b>${esc(CODES[c.id]||"")}</b><input type="file" accept="image/*" data-l="${c.id}">${CODES[c.id]?`<button class="ghost" data-cp="${esc(CODES[c.id])}">Copy draft code</button>`:""}${(ISP()||mnR()<L.lg.roster_size)&&L.lg.status==="drafting"?`<button class="ghost" data-dn="${c.id}">${c.done?"Reopen":"Mark done"}</button>`:""}<button class="ghost" data-rm="${c.id}" ${dis}>Remove</button></div>`).join("")||'<p class="mute">No approved coaches yet.</p>';
  $("#plist").innerHTML=L.pending.map(c=>`<div class="cl">${who(c)}<button class="btn" data-ap="${c.id}">Approve</button><button class="ghost" data-rm="${c.id}">Reject</button></div>`).join("")||'<p class="mute">Nobody is waiting.</p>'}
 const GEN=[0,151,251,386,493,649,721,809,905,1025];
 const gen=p=>{const d=p.species||p.dex;for(let g=1;g<=9;g++)if(d<=GEN[g])return g;return 9};
 let NMC=null;const nameMap=()=>{if(!NMC||NMC.n!==PK.length){const m=new Map();PK.forEach(p=>aliases(p.name).forEach(k=>{if(!m.has(k))m.set(k,p.dex)}));NMC={n:PK.length,m}}return NMC.m};
-function fillML(){const names=parseTiers().map(t=>t.name),f=$("#mq").value.toLowerCase(),dis=L.lg.status!=="setup"?"disabled":"",gs=+$("#mg-gen").value||0,fm=$("#mg-forms").checked;
+function fillML(){const names=parseTiers().map(t=>t.name),f=$("#mq").value.toLowerCase(),dis=L.lg.status!=="setup"||L.lg.finished?"disabled":"",gs=+$("#mg-gen").value||0,fm=$("#mg-forms").checked;
  const list=PK.filter(p=>(p.name.toLowerCase().includes(f)||String(p.species||p.dex)===f)&&(!gs||gen(p)===gs)&&(fm||!p.species||p.species===p.dex)&&(!T.legal||T.legal.has(p.dex)));
  $("#ml").innerHTML=(PK.length?"":'<p class="note">No Pokémon are loaded yet. Open the Admin page and press “Load Pokémon and types”.</p>')+list.slice(0,100).map(p=>`<label class="row">${spr(p)}<span class="nm">#${p.species||p.dex} ${esc(p.name)}</span><select data-d="${p.dex}" ${dis}><option value="">Unranked</option>${names.map(n=>`<option ${T.assign.get(p.dex)===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`).join("")+(list.length>100?'<p class="mute">Showing the first 100 of '+list.length+'. Search or use the filters to narrow it down.</p>':"")}
 function fillCtl(){const e=$("#ctl");if(!e)return;const s=L.lg.status,m=mine(L.lg.slug);
  e.innerHTML=s==="setup"?'<button class="btn" id="st">Start draft and shuffle order</button>':`${s==="drafting"?`<button class="btn" id="pz">${L.lg.paused_at?"Resume draft":"Pause draft"}</button> `:""}<button class="ghost" id="un">Undo last pick</button> <button class="ghost" id="rs">Reset draft</button>`;
+ if(L.lg.finished)e.innerHTML='<p class="note">This league is finished. Everything is locked.</p><button class="btn" id="rop">Reopen league</button>';else e.innerHTML+=' <button class="ghost" id="fn">Finish league</button>';
  const a=(id,fn)=>{const b=$(id);if(b)b.onclick=()=>run(async()=>{await fn();await reload()})};
  a("#st",async()=>{await rpc("start_draft",{p_to:m.to});view="draft"});
  a("#un",()=>rpc("undo_pick",{p_to:m.to}));
+ a("#rop",()=>rpc("reopen_league",{p_to:m.to}));
+ const fnb=$("#fn");if(fnb){let ar=false;fnb.onclick=()=>{if(!ar){ar=true;fnb.textContent="Tap again to finish the league";setTimeout(()=>{ar=false;fnb.textContent="Finish league"},4000);return}run(async()=>{await rpc("finish_league",{p_to:m.to});await reload()})}}
  a("#pz",()=>rpc(L.lg.paused_at?"resume_draft":"pause_draft",{p_to:m.to}));
  let arm=false;const r=$("#rs");
  if(r)r.onclick=()=>{if(!arm){arm=true;r.textContent="Tap again to confirm reset";setTimeout(()=>{arm=false;r.textContent="Reset draft"},4000);return}run(async()=>{await rpc("reset_draft",{p_to:m.to});T=null;await reload()})}}
