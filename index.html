@@ -66,7 +66,8 @@ textarea{min-height:90px}
 .col h3{margin:0;font-size:18px}
 .col .chip{border-radius:8px;padding-right:8px}
 #board{margin-top:10px}
-.chip.sp{background:color-mix(in srgb,var(--tc) 16%,var(--card))}
+.chip.sp{background:color-mix(in srgb,var(--tc) 32%,var(--card));border-width:2px 2px 2px 7px}
+.sf{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.05em;background:var(--ink);color:var(--bg);border-radius:4px;padding:0 4px;margin-right:4px}
 .gone{text-decoration:line-through;opacity:.5;filter:grayscale(.7)}
 .divl{flex-basis:100%;border-top:2px dashed var(--line);margin-top:6px;padding-top:4px;color:var(--mute);font-size:13px}
 .tcount{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}
@@ -75,6 +76,16 @@ a.ghost{display:inline-block;text-decoration:none;color:var(--ink)}
 .cn{min-width:0;overflow-wrap:anywhere;text-align:left}
 .cn.sm{font-size:12.5px;line-height:1.15}
 .bud{font-size:13px;font-weight:600}
+.dh{display:flex;align-items:center;gap:10px;margin:10px 0}.dh .lgo{width:48px;height:48px}.dh h2{font-size:26px}
+.dgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.2fr);gap:12px;align-items:start}
+@media(max-width:800px){.dgrid{grid-template-columns:1fr}}
+.tbw{overflow-x:auto;margin-bottom:12px}
+.tb{border-collapse:collapse;font-size:13px;width:100%}
+.tb th,.tb td{border:1px solid var(--line);padding:3px 6px;text-align:center;white-space:nowrap}
+.tb th{background:var(--ink);color:var(--bg)}
+.tb td.l{text-align:left}
+.tb .spr{width:28px;height:28px}
+.ty{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px;margin:1px}
 .warn{color:var(--hot);font-size:13px;font-weight:600}
 .mute{color:var(--mute)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -145,10 +156,15 @@ const fmt=s=>SP[s]||s.split("-").map(w=>w[0].toUpperCase()+w.slice(1)).join(" ")
 function admin(){
  page("Admin",`<div class="form"><label class="f">Admin password<input id="pw" type="password"></label>
  <label class="f">Note for the invite (optional)<input id="note"></label>
- <div><button class="btn" id="mk">Make invite code</button> <button class="ghost" id="li">Show invites</button> <button class="ghost" id="sd">Load Pokémon and types (safe to run again)</button></div><div id="out"></div></div>`);
+ <div><button class="btn" id="mk">Make invite code</button> <button class="ghost" id="li">Show invites</button> <button class="ghost" id="sd">Load Pokémon and types (safe to run again)</button> <button class="ghost" id="ss">Load stats and abilities (run once)</button></div><div id="out"></div></div>`);
  const pw=()=>$("#pw").value;
  $("#mk").onclick=()=>run(async()=>{const c=await rpc("admin_make_invite",{p_secret:pw(),p_note:$("#note").value||null});$("#out").innerHTML=`<p class="code">${esc(c)}</p><p class="mute">Give this to the organizer. It works once.</p>`});
  $("#li").onclick=()=>run(async()=>{const r=await rpc("admin_list_invites",{p_secret:pw()});$("#out").innerHTML=r.map(i=>`<p><b>${esc(i.code)}</b> - ${i.used?`${esc(i.league_name)} - ${lbl(i)} - <a href="#/s/${esc(i.slug)}" target="_blank" rel="noopener">spectator view</a>`:"unused"}${i.note?" ("+esc(i.note)+")":""}</p>`).join("")||"No invites yet."});
+ $("#ss").onclick=()=>run(async()=>{const out=$("#out");out.textContent="Reading the Pokémon list…";await loadPK();const ids=PK.map(p=>p.dex);let done=0;
+  for(let i=0;i<ids.length;i+=20){const batch=await Promise.all(ids.slice(i,i+20).map(async d=>{try{const j=await(await fetch("https://pokeapi.co/api/v2/pokemon/"+d)).json();const g=n=>j.stats.find(x=>x.stat.name===n).base_stat;
+    return{dex:d,stats:[g("hp"),g("attack"),g("defense"),g("special-attack"),g("special-defense"),g("speed")],abilities:j.abilities.sort((a,b)=>a.slot-b.slot).map(a=>({n:fmt(a.ability.name),h:a.is_hidden}))}}catch(e){return null}}));
+   const rows=batch.filter(Boolean);if(rows.length)await rpc("admin_seed_stats",{p_secret:pw(),p_rows:rows});done+=rows.length;out.textContent="Loaded "+done+" of "+ids.length}
+  out.textContent="Done. Stats and abilities loaded for "+done+" of "+ids.length+" Pokémon."});
  $("#sd").onclick=()=>run(async()=>{$("#out").textContent="Fetching the Pokémon list…";const j=await(await fetch("https://pokeapi.co/api/v2/pokemon-species?limit=1025")).json();
   const rows=j.results.map(x=>{const d=+x.url.split("/").filter(Boolean).pop();return{dex:d,species:d,name:fmt(x.name),sprite:"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"+d+".png"}});
   $("#out").textContent="Fetching forms…";await addForms(j,rows);for(let i=0;i<rows.length;i+=250){await rpc("admin_seed_pokemon",{p_secret:pw(),p_rows:rows.slice(i,i+250)});$("#out").textContent="Loaded "+Math.min(i+250,rows.length)+" of "+rows.length}
@@ -173,7 +189,7 @@ async function joinPage(code){
   $("#jg").onclick=()=>run(async()=>{const r=await rpc("join_league",{p_join:code,p_name:$("#jn").value,p_team:$("#jt").value,p_logo:lg});flash="You’re registered. The organizer will verify you and then send you your draft code. Enter that code on this page to draft.";go("/")})});
 }
 
-let L=null,ME=null,view="draft",q="",tf="",ty="",so="alpha",vm="cols",sel=null,T=null,CODES={},flash="",rs="order",armRp="";
+let L=null,ME=null,view="draft",q="",tf="",ty="",so="alpha",vm="cols",sel=null,T=null,CODES={},flash="",rs="order",armRp="",dt="";
 async function fetchL(slug){
  const g=await sb.from("leagues").select("*").eq("slug",slug).maybeSingle();const lg=g.data;if(!lg)return null;
  const[co,ti,lp,pk,sk]=await Promise.all([sb.from("coaches").select("*").eq("league_id",lg.id),sb.from("tiers").select("*").eq("league_id",lg.id).order("sort_order"),all(()=>sb.from("league_pokemon").select("dex,tier_id,banned").eq("league_id",lg.id).order("dex")),sb.from("picks").select("*").eq("league_id",lg.id).order("pick_number"),sb.from("skips").select("*").eq("league_id",lg.id).order("turn")]);
@@ -209,6 +225,7 @@ const pr=d=>{const t=L.tiers.find(x=>x.id===(L.lp.get(d)||{}).tier_id);return t&
 const spent=cid=>L.picks.filter(p=>p.coach_id===cid).reduce((a,p)=>a+pr(p.dex),0);
 const mnR=()=>L.lg.min_roster||L.lg.roster_size;
 const cheap=c=>{let m=Infinity;const gone=new Set(L.picks.map(p=>p.dex));L.tiers.forEach(t=>{if(t.points==null)return;if(t.pick_limit&&L.picks.filter(p=>p.coach_id===c.id&&(L.lp.get(p.dex)||{}).tier_id===t.id).length>=t.pick_limit)return;for(const x of L.lp.values())if(x.tier_id===t.id&&!x.banned&&!gone.has(x.dex)){m=Math.min(m,t.points);break}});return m};
+function spendInfo(cid){const gone=new Set(L.picks.map(p=>p.dex)),rem=L.lg.budget-spent(cid),ok=L.tiers.filter(t=>t.points!=null&&t.points<=rem&&[...L.lp.values()].some(x=>x.tier_id===t.id&&!x.banned&&!gone.has(x.dex))&&reserveOk(cid,t));return{rem,ok,max:ok.length?Math.max(...ok.map(t=>t.points)):0}}
 function reserveOk(cid,t0){const mine0=L.picks.filter(p=>p.coach_id===cid),gone=new Set(L.picks.map(p=>p.dex)),tid=p=>(L.lp.get(p.dex)||{}).tier_id;
  if(t0.pick_limit&&mine0.filter(p=>tid(p)===t0.id).length>=t0.pick_limit)return false;
  let need=Math.max(0,mnR()-mine0.length-1),cost=0;
@@ -218,9 +235,10 @@ function reserveOk(cid,t0){const mine0=L.picks.filter(p=>p.coach_id===cid),gone=
 const finished=c=>!!c.done||L.picks.filter(p=>p.coach_id===c.id).length>=L.lg.roster_size||(ISP()&&(L.lg.budget||0)-spent(c.id)<cheap(c));
 function fixL(){L.skips=L.skips.filter(x=>{const c=L.coaches.find(k=>k.id===x.coach_id);return x.filled||(c&&!finished(c))})}
 function tabs(){const m=mine(L.lg.slug),who=m.to?"organizer":(ME&&m.token?"coach "+((L.coaches.find(c=>c.id===ME)||{}).name||""):"spectator");
- $("#tabs").innerHTML=[["draft","Draft room"]].concat(m.to?[["manage","Manage"+(L.pending.length?" ("+L.pending.length+")":"")]]:[]).map(a=>`<button class="tab ${view===a[0]?"on":""}" data-v="${a[0]}">${a[1]}</button>`).join("")+(SPEC?`<span class="mute"> Spectator view. </span>`:`<span class="mute"> Signed in as ${esc(who)}. </span><a class="ghost" href="#/s/${esc(L.lg.slug)}" target="_blank" rel="noopener">Spectator view</a> <button class="ghost" data-lo="1">Log out</button>`)}
+ $("#tabs").innerHTML=[["draft","Draft room"],["data","Team data"]].concat(m.to?[["manage","Manage"+(L.pending.length?" ("+L.pending.length+")":"")]]:[]).map(a=>`<button class="tab ${view===a[0]?"on":""}" data-v="${a[0]}">${a[1]}</button>`).join("")+(SPEC?`<span class="mute"> Spectator view. </span>`:`<span class="mute"> Signed in as ${esc(who)}. </span><a class="ghost" href="#/s/${esc(L.lg.slug)}" target="_blank" rel="noopener">Spectator view</a> <button class="ghost" data-lo="1">Log out</button>`)}
 function paint(){if(!L)return;tabs();
- if(view==="manage"&&mine(L.lg.slug).to){if(!$("#mg"))buildManage();else{fillCoachList();fillCtl();fillPlog()}}
+ if(view==="data"){if(!$("#dbody"))buildData();fillData()}
+ else if(view==="manage"&&mine(L.lg.slug).to){if(!$("#mg"))buildManage();else{fillCoachList();fillCtl();fillPlog()}}
  else{view="draft";if(!$("#board"))buildDraft();fillClock();fillTeams();fillBoard();fillSel()}}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-v],[data-p],[data-lo]");if(!b||b.disabled)return;if(b.dataset.lo){unkeep(L.lg.slug);go("/")}else if(b.dataset.v){view=b.dataset.v;paint()}else{sel=+b.dataset.p;fillSel()}});
 function buildDraft(){const m=mine(L.lg.slug),base=location.origin+location.pathname;
@@ -234,6 +252,7 @@ function fillClock(){const lg=L.lg,c=curCoach(),i=lg.turn,n=N(),ow=L.skips.filte
  else{const nx=[1,2,3,4,5].filter(k=>i+k<total()).map(k=>nm(L.coaches[slot(i+k)])).join(", ");
   h=`<p>Round ${Math.floor(i/n)+1}, turn ${i+1} of ${total()}</p><h2>${esc(nm(c))} ${ME&&ME===c.id?"(you) ":""}is on the clock</h2><p>${lg.paused_at?"<b>Draft paused by the organizer</b>":`Time left: <b id="clk"></b>`}</p><p>Up next: ${esc(nx)||"nobody"}</p>`}
  if(ow.length&&c)h+=`<p>Skipped picks still owed: ${esc(ow.map(x=>nm(L.coaches.find(k=>k.id===x.coach_id)||{name:"?"})).join(", "))}</p>`;
+ if(ISP()&&c&&!lg.finished){const si=spendInfo(c.id);h+=`<p>${esc(nm(c))} can spend up to <b>${si.max} points</b> this pick${si.ok.length?" (tiers: "+si.ok.map(t=>esc(t.name)).join(", ")+")":", and has no allowed Pokémon left to buy"}. Points left: ${si.rem}.</p>`}
  if(ME&&!mine(lg.slug).to&&lg.status==="drafting"){const mc=L.coaches.find(k=>k.id===ME);if(mc&&!finished(mc)&&L.picks.filter(p=>p.coach_id===ME).length>=mnR())h+='<button class="ghost" id="fin">I’m finished drafting</button>'}
  $("#clock").innerHTML=h;clock();const fb=$("#fin");if(fb)fb.onclick=()=>run(async()=>{await rpc("finish_draft",{p_actor:mine(lg.slug).token});await reload()})}
 let lastTick=0;
@@ -250,11 +269,13 @@ function fillBoard(){const gone=new Map(L.picks.map(p=>[p.dex,p.coach_id])),m0=m
  const list=all.filter(m=>(!tf||m.t===tf)&&(!ty||(m.types||[]).includes(ty))&&m.name.toLowerCase().includes(q.toLowerCase()));
  const spc=m=>/^(Mega|Gigantamax|Primal|Eternamax) /.test(m.name),key=m=>m.name.replace(/^(Mega|Gigantamax|Primal|Eternamax) /,""),az=(a,b)=>(spc(b)-spc(a))||key(a).localeCompare(key(b))||a.name.localeCompare(b.name),dx=(a,b)=>(a.species||a.dex)-(b.species||b.dex)||a.dex-b.dex;
  const sk=(a,b)=>so==="price"?pr(b.dex)-pr(a.dex)||az(a,b):so==="tier"?tierIdx(a.t)-tierIdx(b.t)||az(a,b):so==="dex"?dx(a,b):az(a,b);
+ const tag=m=>({Mega:"MEGA",Gigantamax:"G-MAX",Primal:"PRIMAL",Eternamax:"E-MAX"})[m.name.split(" ")[0]];
  list.sort(sk);
  const ok=L.lg.status==="drafting"&&!L.lg.paused_at&&!L.lg.finished&&(canPick()||(!!m0.to&&L.skips.some(x=>!x.filled))||myOw);
  const rem=ME&&!m0.to&&ISP()?L.lg.budget-spent(ME):null,okT=rem===null?{}:Object.fromEntries(L.tiers.map(t=>[t.id,reserveOk(ME,t)])),aff=m=>rem===null||(pr(m.dex)<=rem&&okT[m.t]);
+ const why=m=>{if(pr(m.dex)>rem)return"Costs more than your remaining "+rem+" points";const t=L.tiers.find(x=>x.id===m.t);return reserveOk(ME,t)?"":"You must keep enough points to fill your minimum roster, and tier limits apply"};
  const lab=m=>ISP()?pr(m.dex)+" pts":tierName(m.t);
- const b=m=>`<button class="chip t${tierIdx(m.t)}${m.gone?" gone":""}${spc(m)?" sp":""}" data-p="${m.dex}" ${ok&&!m.gone&&aff(m)?"":"disabled"} ${m.gone?`title="Drafted by ${esc(nm(L.coaches.find(c=>c.id===gone.get(m.dex))||{name:"?"}))}"`:""}>${spr(m)}${vm==="chips"?`<b>${esc(lab(m))}</b>`:""}<span class="cn${m.name.length>14?" sm":""}">${esc(m.name)}</span></button>`;
+ const b=m=>`<button class="chip t${tierIdx(m.t)}${m.gone?" gone":""}${spc(m)?" sp":""}" data-p="${m.dex}" ${ok&&!m.gone&&aff(m)?"":"disabled"} ${m.gone?`title="Drafted by ${esc(nm(L.coaches.find(c=>c.id===gone.get(m.dex))||{name:"?"}))}"`:(rem!==null&&!aff(m)?`title="${esc(why(m))}"`:"")}>${spr(m)}${vm==="chips"?`<b>${esc(lab(m))}</b>`:""}<span class="cn${m.name.length>14?" sm":""}">${spc(m)?`<i class="sf">${tag(m)}</i>`:""}${esc(spc(m)?key(m):m.name)}</span></button>`;
  const av=list.filter(m=>!m.gone),dn=list.filter(m=>m.gone);
  $("#board").className=vm==="chips"?"chips":"cols";
  $("#board").innerHTML=!list.length?'<p class="mute">Nothing matches. The organizer needs to rank Pokémon in the Manage tab first.</p>':vm==="chips"
@@ -275,6 +296,34 @@ const byDex=(a,b)=>(a.species||a.dex)-(b.species||b.dex)||a.dex-b.dex;
 function tierText(){return L.tiers.map(t=>{const ms=[...L.lp.values()].filter(x=>x.tier_id===t.id&&!x.banned).map(x=>mon(x.dex)).sort(byDex).map(m=>m.name);return t.name+(ISP()&&t.points!=null?" ("+t.points+" pts)":"")+(t.pick_limit?" (pick limit "+t.pick_limit+")":"")+" - "+ms.length+" Pokémon\n"+ms.join(", ")}).join("\n\n")}
 function tierLines(){return [...L.lp.values()].filter(x=>x.tier_id&&!x.banned).map(x=>Object.assign({},mon(x.dex),{t:x.tier_id})).sort((a,b)=>tierIdx(a.t)-tierIdx(b.t)||byDex(a,b)).map(m=>m.name+" - "+tierName(m.t)).join("\n")}
 function fillPlog(){const e=$("#plog");if(!e)return;e.innerHTML=L.picks.map(p=>{const c=L.coaches.find(x=>x.id===p.coach_id)||{name:"?"};return `<div class="cl">${spr(mon(p.dex))}<span class="nm">#${p.pick_number} ${esc(mon(p.dex).name)} (${esc(nm(c))})</span><button class="ghost" data-rp="${p.dex}">Remove</button></div>`}).reverse().join("")||'<p class="mute">Nothing drafted yet.</p>'}
+const TCOL={normal:"#A8A77A",fire:"#EE8130",water:"#6390F0",electric:"#F7D02C",grass:"#7AC74C",ice:"#96D9D6",fighting:"#C22E28",poison:"#A33EA1",ground:"#E2BF65",flying:"#A98FF3",psychic:"#F95587",bug:"#A6B91A",rock:"#B6A136",ghost:"#735797",dragon:"#6F35FC",dark:"#705746",steel:"#B7B7CE",fairy:"#D685AD"};
+const LT=new Set(["electric","ice","ground","steel","fairy","normal"]);
+const EFF={normal:{rock:.5,steel:.5,ghost:0},fire:{fire:.5,water:.5,grass:2,ice:2,bug:2,rock:.5,dragon:.5,steel:2},water:{fire:2,water:.5,grass:.5,ground:2,rock:2,dragon:.5},electric:{water:2,electric:.5,grass:.5,ground:0,flying:2,dragon:.5},grass:{fire:.5,water:2,grass:.5,poison:.5,ground:2,flying:.5,bug:.5,rock:2,dragon:.5,steel:.5},ice:{fire:.5,water:.5,grass:2,ice:.5,ground:2,flying:2,dragon:2,steel:.5},fighting:{normal:2,ice:2,poison:.5,flying:.5,psychic:.5,bug:.5,rock:2,ghost:0,dark:2,steel:2,fairy:.5},poison:{grass:2,poison:.5,ground:.5,rock:.5,ghost:.5,steel:0,fairy:2},ground:{fire:2,electric:2,grass:.5,poison:2,flying:0,bug:.5,rock:2,steel:2},flying:{electric:.5,grass:2,fighting:2,bug:2,rock:.5,steel:.5},psychic:{fighting:2,poison:2,psychic:.5,dark:0,steel:.5},bug:{fire:.5,grass:2,fighting:.5,poison:.5,flying:.5,psychic:2,ghost:.5,dark:2,steel:.5,fairy:.5},rock:{fire:2,ice:2,fighting:.5,ground:.5,flying:2,bug:2,steel:.5},ghost:{normal:0,psychic:2,ghost:2,dark:.5},dragon:{dragon:2,steel:.5,fairy:0},dark:{fighting:.5,psychic:2,ghost:2,dark:.5,fairy:.5},steel:{fire:.5,water:.5,electric:.5,ice:2,rock:2,steel:.5,fairy:2},fairy:{fire:.5,fighting:2,poison:.5,dragon:2,dark:2,steel:.5}};
+const TN=Object.keys(TCOL);
+const tchip=t=>`<span class="ty" style="background:${TCOL[t]};color:${LT.has(t)?"#12263a":"#fff"}">${t.slice(0,3).toUpperCase()}</span>`;
+const dm=(types,att)=>types.reduce((a,d)=>a*((EFF[att]||{})[d]==null?1:EFF[att][d]),1);
+const heat=v=>`hsla(${Math.round(Math.max(0,Math.min(1,(v-30)/120))*120)},65%,48%,.4)`;
+const sMin=b=>Math.floor((b+5)*.9),sMax=b=>b+52,sPlus=b=>Math.floor((b+52)*1.1);
+function buildData(){$("#body").innerHTML='<div class="bar"><span class="mute">Team:</span><select id="dt"></select></div><div id="dbody"></div>';$("#dt").onchange=e=>{dt=e.target.value;fillData()}}
+function fillData(){const c=L.coaches.find(x=>x.id===dt)||L.coaches.find(x=>x.id===ME)||L.coaches[0];
+ $("#dt").innerHTML=L.coaches.map(k=>`<option value="${k.id}" ${c&&k.id===c.id?"selected":""}>${esc(nm(k))}</option>`).join("");
+ if(!c){$("#dbody").innerHTML='<p class="mute">No coaches yet.</p>';return}
+ const ps=L.picks.filter(p=>p.coach_id===c.id).sort((a,b)=>a.pick_number-b.pick_number).map(p=>({m:mon(p.dex),t:(L.lp.get(p.dex)||{}).tier_id,n:p.pick_number}));
+ const head=`<div class="dh">${logo(c)}<div><h2>${esc(nm(c))}</h2><div class="mute">${esc(c.name)}</div></div></div>`;
+ if(!ps.length){$("#dbody").innerHTML=head+'<p class="mute">No Pokémon drafted yet.</p>';return}
+ if(!ps.every(x=>x.m.stats)){$("#dbody").innerHTML=head+'<p class="note">Stats aren’t loaded yet. Open the Admin page and press “Load stats and abilities”.</p>';return}
+ const tg=x=>`<b class="tg t${tierIdx(x.t)}">${esc(tierName(x.t))}</b>`,nmc=x=>`<td class="l">${spr(x.m)} ${esc(x.m.name)}</td>`,ty=x=>(x.m.types||[]).map(tchip).join("");
+ const avg=i=>Math.round(ps.reduce((a,x)=>a+x.m.stats[i],0)/ps.length),tot=x=>x.m.stats.reduce((a,b)=>a+b,0);
+ const types=new Set();ps.forEach(x=>(x.m.types||[]).forEach(t=>types.add(t)));
+ const st=`<div class="tbw"><table class="tb"><tr><th>Tier</th><th>Pokémon</th><th>Types</th><th>Total</th><th>HP</th><th>Atk</th><th>Def</th><th>SpA</th><th>SpD</th><th>Spe</th></tr>${ps.map(x=>`<tr><td>${tg(x)}</td>${nmc(x)}<td>${ty(x)}</td><td style="background:${heat(tot(x)/6)}">${tot(x)}</td>${x.m.stats.map(v=>`<td style="background:${heat(v)}">${v}</td>`).join("")}</tr>`).join("")}<tr><th colspan="3">Average</th><th>${Math.round(ps.reduce((a,x)=>a+tot(x),0)/ps.length)}</th>${[0,1,2,3,4,5].map(i=>`<th>${avg(i)}</th>`).join("")}</tr></table></div>`;
+ const ord=`<div class="tbw"><table class="tb"><tr><th colspan="2">Draft order</th></tr>${ps.map((x,i)=>`<tr><td>Pick ${i+1}</td>${nmc(x)}</tr>`).join("")}<tr><th>Types covered</th><td>${[...types].map(tchip).join("")} (${types.size})</td></tr></table></div>`;
+ const ab=x=>{const a=x.m.abilities||[],n=a.filter(k=>!k.h),h=a.find(k=>k.h);return`<td>${esc((n[0]||{}).n||"")}</td><td>${esc((n[1]||{}).n||"")}</td><td>${esc(h?h.n:"")}</td>`};
+ const ab_t=`<div class="tbw"><table class="tb"><tr><th>Tier</th><th>Pokémon</th><th>Ability 1</th><th>Ability 2</th><th>Hidden</th><th>Base Spe</th><th>Min (0 EV, − nature)</th><th>Max (252 EV)</th><th>Max (252 EV, + nature)</th></tr>${ps.map(x=>{const b=x.m.stats[5];return`<tr><td>${tg(x)}</td>${nmc(x)}${ab(x)}<td>${b}</td><td>${sMin(b)}</td><td>${sMax(b)}</td><td>${sPlus(b)}</td></tr>`}).join("")}</table></div><p class="mute">Speed is shown at level 50 with 31 IVs.</p>`;
+ const cell=v=>v===1?"<td></td>":v===0?'<td style="background:#555;color:#fff">0</td>':`<td style="background:${v>1?"hsla(0,70%,55%,"+(v>2?".6":".35")+")":"hsla(120,50%,45%,"+(v<.5?".55":".35")+")"}">${v===.25?"¼":v===.5?"½":v}</td>`;
+ const M=ps.map(x=>TN.map(a=>dm(x.m.types||[],a)));
+ const cnt=(f)=>TN.map((_,j)=>`<th>${M.filter(r=>f(r[j])).length||""}</th>`).join("");
+ const wk=`<div class="tbw"><table class="tb"><tr><th>Tier</th><th>Pokémon</th>${TN.map(t=>`<th style="background:${TCOL[t]};color:${LT.has(t)?"#12263a":"#fff"}">${t.slice(0,3).toUpperCase()}</th>`).join("")}</tr>${ps.map((x,i)=>`<tr><td>${tg(x)}</td>${nmc(x)}${M[i].map(cell).join("")}</tr>`).join("")}<tr><th colspan="2">Total weak</th>${cnt(v=>v>1)}</tr><tr><th colspan="2">Total resist</th>${cnt(v=>v<1&&v>0)}</tr><tr><th colspan="2">Total immune</th>${cnt(v=>v===0)}</tr></table></div>`;
+ $("#dbody").innerHTML=head+'<div class="dgrid">'+st+ord+'</div><h3>Abilities and speed</h3>'+ab_t+'<h3>Weaknesses and resistances</h3>'+wk}
 function initT(){const tn=Object.fromEntries(L.tiers.map(t=>[t.id,t.name]));
  T={tiers:L.tiers.length?L.tiers.map(t=>t.name+(L.lg.pricing==="semi_point"?":"+(t.points||0)+(t.pick_limit?":"+t.pick_limit:""):(t.pick_limit?":"+t.pick_limit:""))).join("\n"):(L.lg.pricing==="semi_point"?"S:30:2\nA:20\nB:10\nC:5\nD:1":"S:1\nA:2\nB:3\nC:2"),assign:new Map(),legal:null};
  L.lp.forEach(x=>{if(x.tier_id&&tn[x.tier_id])T.assign.set(x.dex,tn[x.tier_id])})}
