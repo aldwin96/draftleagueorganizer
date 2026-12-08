@@ -225,13 +225,18 @@ const pr=d=>{const t=L.tiers.find(x=>x.id===(L.lp.get(d)||{}).tier_id);return t&
 const spent=cid=>L.picks.filter(p=>p.coach_id===cid).reduce((a,p)=>a+pr(p.dex),0);
 const mnR=()=>L.lg.min_roster||L.lg.roster_size;
 const cheap=c=>{let m=Infinity;const gone=new Set(L.picks.map(p=>p.dex));L.tiers.forEach(t=>{if(t.points==null)return;if(t.pick_limit&&L.picks.filter(p=>p.coach_id===c.id&&(L.lp.get(p.dex)||{}).tier_id===t.id).length>=t.pick_limit)return;for(const x of L.lp.values())if(x.tier_id===t.id&&!x.banned&&!gone.has(x.dex)){m=Math.min(m,t.points);break}});return m};
-function spendInfo(cid){const gone=new Set(L.picks.map(p=>p.dex)),rem=L.lg.budget-spent(cid),ok=L.tiers.filter(t=>t.points!=null&&t.points<=rem&&[...L.lp.values()].some(x=>x.tier_id===t.id&&!x.banned&&!gone.has(x.dex))&&reserveOk(cid,t));return{rem,ok,max:ok.length?Math.max(...ok.map(t=>t.points)):0}}
-function reserveOk(cid,t0){const mine0=L.picks.filter(p=>p.coach_id===cid),gone=new Set(L.picks.map(p=>p.dex)),tid=p=>(L.lp.get(p.dex)||{}).tier_id;
- if(t0.pick_limit&&mine0.filter(p=>tid(p)===t0.id).length>=t0.pick_limit)return false;
- let need=Math.max(0,mnR()-mine0.length-1),cost=0;
- const info=L.tiers.filter(t=>t.points!=null).map(t=>({t,avail:[...L.lp.values()].filter(x=>x.tier_id===t.id&&!x.banned&&!gone.has(x.dex)).length,used:mine0.filter(p=>tid(p)===t.id).length})).sort((a,b)=>a.t.points-b.t.points);
- for(const i of info){const add=i.t.id===t0.id?1:0;let cap=i.avail-add;if(i.t.pick_limit)cap=Math.min(cap,i.t.pick_limit-i.used-add);if(cap>0&&need>0){const k=Math.min(cap,need);cost+=k*i.t.points;need-=k}}
- return need===0&&L.lg.budget-spent(cid)-t0.points>=cost}
+function spendInfo(cid){const gone=new Set(L.picks.map(p=>p.dex)),rem=L.lg.budget-spent(cid),ok=L.tiers.filter(t=>t.points!=null&&t.points<=rem&&[...L.lp.values()].some(x=>x.tier_id===t.id&&!x.banned&&!gone.has(x.dex))&&reserveOk(cid,t)),pc=L.picks.filter(p=>p.coach_id===cid).length,c0=fillCost(cid,Math.max(0,mnR()-pc),null);return{rem,ok,max:ok.length?Math.max(...ok.map(t=>t.points)):0,reach:pc>=mnR()||(c0!==null&&rem>=c0)}}
+function fillCost(cid,need,t0){const mine0=L.picks.filter(p=>p.coach_id===cid),gone=new Set(L.picks.map(p=>p.dex)),tid=p=>(L.lp.get(p.dex)||{}).tier_id;
+ const info=L.tiers.filter(t=>t.points!=null).map(t=>({t,avail:[...L.lp.values()].filter(x=>x.tier_id===t.id&&!x.banned&&!gone.has(x.dex)).length,used:mine0.filter(p=>tid(p)===t.id).length})).sort((a,b)=>a.t.points-b.t.points);let cost=0;
+ for(const i of info){const add=t0&&i.t.id===t0.id?1:0;let cap=i.avail-add;if(i.t.pick_limit)cap=Math.min(cap,i.t.pick_limit-i.used-add);if(cap>0&&need>0){const k=Math.min(cap,need);cost+=k*i.t.points;need-=k}}
+ return need>0?null:cost}
+function reserveOk(cid,t0){const mine0=L.picks.filter(p=>p.coach_id===cid),rem=L.lg.budget-spent(cid);
+ if(t0.pick_limit&&mine0.filter(p=>(L.lp.get(p.dex)||{}).tier_id===t0.id).length>=t0.pick_limit)return false;
+ if(t0.points>rem)return false;
+ const c0=fillCost(cid,Math.max(0,mnR()-mine0.length),null);
+ if(c0===null||rem<c0)return true;
+ const c1=fillCost(cid,Math.max(0,mnR()-mine0.length-1),t0);
+ return c1!==null&&rem-t0.points>=c1}
 const finished=c=>!!c.done||L.picks.filter(p=>p.coach_id===c.id).length>=L.lg.roster_size||(ISP()&&(L.lg.budget||0)-spent(c.id)<cheap(c));
 function fixL(){L.skips=L.skips.filter(x=>{const c=L.coaches.find(k=>k.id===x.coach_id);return x.filled||(c&&!finished(c))})}
 function tabs(){const m=mine(L.lg.slug),who=m.to?"organizer":(ME&&m.token?"coach "+((L.coaches.find(c=>c.id===ME)||{}).name||""):"spectator");
@@ -252,7 +257,7 @@ function fillClock(){const lg=L.lg,c=curCoach(),i=lg.turn,n=N(),ow=L.skips.filte
  else{const nx=[1,2,3,4,5].filter(k=>i+k<total()).map(k=>nm(L.coaches[slot(i+k)])).join(", ");
   h=`<p>Round ${Math.floor(i/n)+1}, turn ${i+1} of ${total()}</p><h2>${esc(nm(c))} ${ME&&ME===c.id?"(you) ":""}is on the clock</h2><p>${lg.paused_at?"<b>Draft paused by the organizer</b>":`Time left: <b id="clk"></b>`}</p><p>Up next: ${esc(nx)||"nobody"}</p>`}
  if(ow.length&&c)h+=`<p>Skipped picks still owed: ${esc(ow.map(x=>nm(L.coaches.find(k=>k.id===x.coach_id)||{name:"?"})).join(", "))}</p>`;
- if(ISP()&&c&&!lg.finished){const si=spendInfo(c.id);h+=`<p>${esc(nm(c))} can spend up to <b>${si.max} points</b> this pick${si.ok.length?" (tiers: "+si.ok.map(t=>esc(t.name)).join(", ")+")":", and has no allowed Pokémon left to buy"}. Points left: ${si.rem}.</p>`}
+ if(ISP()&&c&&!lg.finished){const si=spendInfo(c.id);h+=`<p>${esc(nm(c))} can spend up to <b>${si.max} points</b> this pick${si.ok.length?" (tiers: "+si.ok.map(t=>esc(t.name)).join(", ")+")":", and has no allowed Pokémon left to buy"}. Points left: ${si.rem}.${si.reach?"":" The minimum roster can no longer be reached with the points and Pokémon left, so that rule is relaxed."}</p>`}
  if(ME&&!mine(lg.slug).to&&lg.status==="drafting"){const mc=L.coaches.find(k=>k.id===ME);if(mc&&!finished(mc)&&L.picks.filter(p=>p.coach_id===ME).length>=mnR())h+='<button class="ghost" id="fin">I’m finished drafting</button>'}
  $("#clock").innerHTML=h;clock();const fb=$("#fin");if(fb)fb.onclick=()=>run(async()=>{await rpc("finish_draft",{p_actor:mine(lg.slug).token});await reload()})}
 let lastTick=0;
@@ -304,7 +309,12 @@ const tchip=t=>`<span class="ty" style="background:${TCOL[t]};color:${LT.has(t)?
 const dm=(types,att)=>types.reduce((a,d)=>a*((EFF[att]||{})[d]==null?1:EFF[att][d]),1);
 const heat=v=>`hsla(${Math.round(Math.max(0,Math.min(1,(v-30)/120))*120)},65%,48%,.4)`;
 const sMin=b=>Math.floor((b+5)*.9),sMax=b=>b+52,sPlus=b=>Math.floor((b+52)*1.1);
-function buildData(){$("#body").innerHTML='<div class="bar"><span class="mute">Team:</span><select id="dt"></select></div><div id="dbody"></div>';$("#dt").onchange=e=>{dt=e.target.value;fillData()}}
+const ABL={levitate:[["ground",0]],lightningrod:[["electric",0]],stormdrain:[["water",0]],waterabsorb:[["water",0]],voltabsorb:[["electric",0]],motordrive:[["electric",0]],flashfire:[["fire",0]],sapsipper:[["grass",0]],dryskin:[["water",0]],eartheater:[["ground",0]],wellbakedbody:[["fire",0]],thickfat:[["fire",.5],["ice",.5]],heatproof:[["fire",.5]],waterbubble:[["fire",.5]],purifyingsalt:[["ghost",.5]]};
+const pf0=ls.get("pf");let iv0=!!pf0.iv0,abOn=pf0.ab!==false;const savePf=()=>ls.set("pf",{iv0,ab:abOn});
+const sMinF=b=>Math.floor((Math.floor((2*b+(iv0?0:31))/2)+5)*.9),sPlusF=b=>Math.floor((b+52)*1.1);
+const tint=(n,h)=>n?"background:hsla("+h+",65%,48%,"+Math.min(.85,.15+.15*n).toFixed(2)+")":"";
+function buildData(){$("#body").innerHTML=`<div class="bar"><span class="mute">Team:</span><select id="dt"></select><label class="mute"><input type="checkbox" id="iv0" ${iv0?"checked":""} style="width:auto"> Allow 0 IVs</label><label class="mute"><input type="checkbox" id="abt" ${abOn?"checked":""} style="width:auto"> Count abilities (Levitate etc.)</label></div><div id="dbody"></div>`;
+ $("#dt").onchange=e=>{dt=e.target.value;fillData()};$("#iv0").onchange=e=>{iv0=e.target.checked;savePf();fillData()};$("#abt").onchange=e=>{abOn=e.target.checked;savePf();fillData()}}
 function fillData(){const c=L.coaches.find(x=>x.id===dt)||L.coaches.find(x=>x.id===ME)||L.coaches[0];
  $("#dt").innerHTML=L.coaches.map(k=>`<option value="${k.id}" ${c&&k.id===c.id?"selected":""}>${esc(nm(k))}</option>`).join("");
  if(!c){$("#dbody").innerHTML='<p class="mute">No coaches yet.</p>';return}
@@ -318,11 +328,12 @@ function fillData(){const c=L.coaches.find(x=>x.id===dt)||L.coaches.find(x=>x.id
  const st=`<div class="tbw"><table class="tb"><tr><th>Tier</th><th>Pokémon</th><th>Types</th><th>Total</th><th>HP</th><th>Atk</th><th>Def</th><th>SpA</th><th>SpD</th><th>Spe</th></tr>${ps.map(x=>`<tr><td>${tg(x)}</td>${nmc(x)}<td>${ty(x)}</td><td style="background:${heat(tot(x)/6)}">${tot(x)}</td>${x.m.stats.map(v=>`<td style="background:${heat(v)}">${v}</td>`).join("")}</tr>`).join("")}<tr><th colspan="3">Average</th><th>${Math.round(ps.reduce((a,x)=>a+tot(x),0)/ps.length)}</th>${[0,1,2,3,4,5].map(i=>`<th>${avg(i)}</th>`).join("")}</tr></table></div>`;
  const ord=`<div class="tbw"><table class="tb"><tr><th colspan="2">Draft order</th></tr>${ps.map((x,i)=>`<tr><td>Pick ${i+1}</td>${nmc(x)}</tr>`).join("")}<tr><th>Types covered</th><td>${[...types].map(tchip).join("")} (${types.size})</td></tr></table></div>`;
  const ab=x=>{const a=x.m.abilities||[],n=a.filter(k=>!k.h),h=a.find(k=>k.h);return`<td>${esc((n[0]||{}).n||"")}</td><td>${esc((n[1]||{}).n||"")}</td><td>${esc(h?h.n:"")}</td>`};
- const ab_t=`<div class="tbw"><table class="tb"><tr><th>Tier</th><th>Pokémon</th><th>Ability 1</th><th>Ability 2</th><th>Hidden</th><th>Base Spe</th><th>Min (0 EV, − nature)</th><th>Max (252 EV)</th><th>Max (252 EV, + nature)</th></tr>${ps.map(x=>{const b=x.m.stats[5];return`<tr><td>${tg(x)}</td>${nmc(x)}${ab(x)}<td>${b}</td><td>${sMin(b)}</td><td>${sMax(b)}</td><td>${sPlus(b)}</td></tr>`}).join("")}</table></div><p class="mute">Speed is shown at level 50 with 31 IVs.</p>`;
- const cell=v=>v===1?"<td></td>":v===0?'<td style="background:#555;color:#fff">0</td>':`<td style="background:${v>1?"hsla(0,70%,55%,"+(v>2?".6":".35")+")":"hsla(120,50%,45%,"+(v<.5?".55":".35")+")"}">${v===.25?"¼":v===.5?"½":v}</td>`;
- const M=ps.map(x=>TN.map(a=>dm(x.m.types||[],a)));
- const cnt=(f)=>TN.map((_,j)=>`<th>${M.filter(r=>f(r[j])).length||""}</th>`).join("");
- const wk=`<div class="tbw"><table class="tb"><tr><th>Tier</th><th>Pokémon</th>${TN.map(t=>`<th style="background:${TCOL[t]};color:${LT.has(t)?"#12263a":"#fff"}">${t.slice(0,3).toUpperCase()}</th>`).join("")}</tr>${ps.map((x,i)=>`<tr><td>${tg(x)}</td>${nmc(x)}${M[i].map(cell).join("")}</tr>`).join("")}<tr><th colspan="2">Total weak</th>${cnt(v=>v>1)}</tr><tr><th colspan="2">Total resist</th>${cnt(v=>v<1&&v>0)}</tr><tr><th colspan="2">Total immune</th>${cnt(v=>v===0)}</tr></table></div>`;
+ const ab_t=`<div class="tbw"><table class="tb"><tr><th>Tier</th><th>Pokémon</th><th>Ability 1</th><th>Ability 2</th><th>Hidden</th><th>Base Spe</th><th>Speed range</th></tr>${ps.map(x=>{const b=x.m.stats[5];return`<tr><td>${tg(x)}</td>${nmc(x)}${ab(x)}<td>${b}</td><td>${sMinF(b)} - ${sPlusF(b)}</td></tr>`}).join("")}</table></div><p class="mute">Speed range: lowest is 0 EVs with a hindering nature, highest is 252 EVs with a boosting nature, at level 50. The lowest uses ${iv0?"0":"31"} IVs; the highest uses 31 IVs.</p>`;
+ const ov=(x,att)=>{const base=dm(x.m.types||[],att);let v=base,n=[];if(abOn)(x.m.abilities||[]).forEach(a=>(ABL[norm(a.n)]||[]).forEach(r=>{if(r[0]!==att)return;const nv=r[1]===0?0:base*r[1];if(nv<v){v=nv;n=[a.n]}else if(nv===v&&nv<base&&!n.includes(a.n))n.push(a.n)}));return{v,n}};
+ const cell=o=>{const v=o.v,k=o.n.length,tt=k?` title="${esc(o.n.join(", "))}"`:"",sx=k?"<sup>*</sup>":"";if(v===1)return"<td></td>";if(v===0)return`<td${tt} style="background:#555;color:#fff">0${sx}</td>`;return`<td${tt} style="background:${v>1?"hsla(0,70%,55%,"+(v>2?".6":".35")+")":"hsla(120,50%,45%,"+(v<.5?".55":".35")+")"}">${v===.25?"¼":v===.5?"½":v}${sx}</td>`};
+ const M=ps.map(x=>TN.map(a=>ov(x,a)));
+ const tr=(label,f,h)=>`<tr><th colspan="2">${label}</th>${TN.map((_,j)=>{const n=M.filter(r=>f(r[j].v)).length;return`<td style="${tint(n,h)};font-weight:700">${n||""}</td>`}).join("")}</tr>`;
+ const wk=`<div class="tbw"><table class="tb"><tr><th>Tier</th><th>Pokémon</th>${TN.map(t=>`<th style="background:${TCOL[t]};color:${LT.has(t)?"#12263a":"#fff"}">${t.slice(0,3).toUpperCase()}</th>`).join("")}</tr>${ps.map((x,i)=>`<tr><td>${tg(x)}</td>${nmc(x)}${M[i].map(cell).join("")}</tr>`).join("")}${tr("Total weak",v=>v>1,0)}${tr("Total resist",v=>v<1&&v>0,125)}${tr("Total immune",v=>v===0,215)}</table></div>${abOn?'<p class="mute">* Comes from one of the Pokémon’s possible abilities (hover the cell to see which). Untick “Count abilities” above to use types only.</p>':""}`;
  $("#dbody").innerHTML=head+'<div class="dgrid">'+st+ord+'</div><h3>Abilities and speed</h3>'+ab_t+'<h3>Weaknesses and resistances</h3>'+wk}
 function initT(){const tn=Object.fromEntries(L.tiers.map(t=>[t.id,t.name]));
  T={tiers:L.tiers.length?L.tiers.map(t=>t.name+(L.lg.pricing==="semi_point"?":"+(t.points||0)+(t.pick_limit?":"+t.pick_limit:""):(t.pick_limit?":"+t.pick_limit:""))).join("\n"):(L.lg.pricing==="semi_point"?"S:30:2\nA:20\nB:10\nC:5\nD:1":"S:1\nA:2\nB:3\nC:2"),assign:new Map(),legal:null};
