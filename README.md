@@ -107,7 +107,8 @@ Alternate forms are priced and ranked separately from their base Pokémon.
 
 ### Draft room
 - Clock banner: who is on the clock, time left, who is next, and the maximum a coach can spend this pick (budget formats).
-- Team rosters with budget, roster count, tier or price badges, and owed picks.
+- Layout: in landscape (820px wide or more) the screen splits 35:65, with the clock and coaches on the left and the Pokémon board on the right; each side scrolls on its own. In portrait the coaches sit in a short scrolling box above the board. The clock and the board's search bar stay pinned.
+- Team rosters as compact one-line cards (name, roster count, points left, owed picks). Tap a card to open the full roster. The coach on the clock is listed first and opened; your own team is open too. "Open all / Close all" toggles every card.
 - Searchable board with filters (tier, type), sorting (A-Z with special forms first, dex number, tier, price), and two views: tier columns (default) or chips.
 - Drafted Pokémon stay on the board, crossed out under a "Drafted" divider.
 - Point drafts add: one column per price, a jump-to-price bar, hide-sold-out, and affordable-only.
@@ -142,7 +143,7 @@ You need free accounts on GitHub and Supabase. Everything can be done from a bro
 ### 2. Database
 Run the SQL in the Supabase **SQL Editor**. The schema was built in stages. The stages, in order:
 
-1. Tables, row-level security, realtime, and the public `logos` storage bucket
+1. Tables, row-level security, and realtime (a `logos` storage bucket was created at first but is no longer used)
 2. Backend functions (invites, leagues, coaches, picks, admin)
 3. Coach approval and draft codes
 4. Timer skips and owed picks

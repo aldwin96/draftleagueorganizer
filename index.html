@@ -89,6 +89,27 @@ a.ghost{display:inline-block;text-decoration:none;color:var(--ink)}
 .ty{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px;margin:1px}
 #sel .note{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(94vw,640px);box-sizing:border-box;z-index:20;margin:0;box-shadow:0 4px 18px rgba(0,0,0,.35)}
 #toast{bottom:90px}
+#app.wide{max-width:1800px}
+.droom .clock{position:sticky;top:0;z-index:3;padding:10px 14px;margin-bottom:10px}
+.droom .clock h2{font-size:clamp(20px,3vw,26px)}
+.droom .rosters{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;margin:8px 0 0}
+.team{padding:0;overflow:hidden}
+.th{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;color:var(--ink);padding:6px 10px;cursor:pointer;text-align:left}
+.th .lgo{width:24px;height:24px;margin:0}
+.tn{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ts{font-size:13px;color:var(--mute);white-space:nowrap}
+.th .warn{white-space:nowrap}
+.cv{color:var(--mute);font-size:12px}
+.tbd{padding:0 10px 8px;border-top:1px solid var(--line)}
+.lp{max-height:42vh;max-height:42dvh;overflow-y:auto;margin-bottom:10px;overscroll-behavior:contain}
+.rp{position:sticky;top:0;max-height:100vh;max-height:100dvh;overflow-y:auto;padding-bottom:90px;box-sizing:border-box;overscroll-behavior:contain}
+.rph{position:sticky;top:0;z-index:3;background:var(--bg);padding:4px 0}
+.rph .jump{margin:6px 0 0}
+@media(orientation:landscape) and (min-width:820px){
+ .droom{display:grid;grid-template-columns:minmax(0,35fr) minmax(0,65fr);gap:14px;align-items:start}
+ .lp{position:sticky;top:0;max-height:100vh;max-height:100dvh;margin:0;padding-bottom:90px;box-sizing:border-box}
+ .droom .rosters{grid-template-columns:1fr}
+}
 .tw{display:inline-block;vertical-align:middle;margin:1px}
 .tw .ty{display:none;margin:0}
 .tw.nf .ty{display:inline-block;border-radius:50%;width:22px;height:22px;line-height:22px;padding:0;text-align:center;font-size:9px;letter-spacing:0}
@@ -135,7 +156,7 @@ const logo=c=>/^data:image\/[a-z+]+;base64,[A-Za-z0-9+\/=]+$/.test(c.logo_url||"
 const page=(t,b)=>{$("#app").innerHTML=`<header><a class="hm" href="#/">Draft League</a><h1>${esc(t)}</h1></header>${b}`;scrollTo(0,0)};
 const go=h=>{location.hash=h};
 let cleanup=()=>{};
-function route(){cleanup();cleanup=()=>{};const p=(location.hash.slice(1)||"/").split("/");SPEC=p[1]==="s";
+function route(){cleanup();cleanup=()=>{};$("#app").classList.remove("wide");const p=(location.hash.slice(1)||"/").split("/");SPEC=p[1]==="s";
  if(p[1]==="admin")return admin();if(p[1]==="create")return create();if(p[1]==="l"||p[1]==="s")return league(p[2]);
  if(p[1]==="c")return coachLink(p[2]);if(p[1]==="j")return joinPage(p[2]);home()}
 window.addEventListener("hashchange",route);
@@ -205,7 +226,7 @@ async function joinPage(code){
   $("#jg").onclick=()=>run(async()=>{const r=await rpc("join_league",{p_join:code,p_name:$("#jn").value,p_team:$("#jt").value,p_logo:lg});flash="You’re registered. The organizer will verify you and then send you your draft code. Enter that code on this page to draft.";go("/")})});
 }
 
-let L=null,ME=null,view="draft",q="",tf="",ty="",so="alpha",vm="cols",sel=null,T=null,CODES={},flash="",rs="order",armRp="",dt="",hs=true,ao=false;
+let L=null,ME=null,view="draft",q="",tf="",ty="",so="alpha",vm="cols",sel=null,T=null,CODES={},flash="",rs="order",armRp="",dt="",hs=true,ao=false,opn=new Map();
 async function fetchL(slug){
  const g=await sb.from("leagues").select("*").eq("slug",slug).maybeSingle();const lg=g.data;if(!lg)return null;
  const[co,ti,lp,pk,sk]=await Promise.all([sb.from("coaches").select("*").eq("league_id",lg.id),sb.from("tiers").select("*").eq("league_id",lg.id).order("sort_order"),all(()=>sb.from("league_pokemon").select("dex,tier_id,banned,price").eq("league_id",lg.id).order("dex")),sb.from("picks").select("*").eq("league_id",lg.id).order("pick_number"),sb.from("skips").select("*").eq("league_id",lg.id).order("turn")]);
@@ -266,14 +287,14 @@ const finished=c=>!!c.done||L.picks.filter(p=>p.coach_id===c.id).length>=L.lg.ro
 function fixL(){L.skips=L.skips.filter(x=>{const c=L.coaches.find(k=>k.id===x.coach_id);return x.filled||(c&&!finished(c))})}
 function tabs(){const m=mine(L.lg.slug),who=m.to?"organizer":(ME&&m.token?"coach "+((L.coaches.find(c=>c.id===ME)||{}).name||""):"spectator");
  $("#tabs").innerHTML=[["draft","Draft room"],["data","Team data"]].concat(m.to?[["manage","Manage"+(L.pending.length?" ("+L.pending.length+")":"")]]:[]).map(a=>`<button class="tab ${view===a[0]?"on":""}" data-v="${a[0]}">${a[1]}</button>`).join("")+(SPEC?`<span class="mute"> Spectator view. </span>`:`<span class="mute"> Signed in as ${esc(who)}. </span><a class="ghost" href="#/s/${esc(L.lg.slug)}" target="_blank" rel="noopener">Spectator view</a> <button class="ghost" data-lo="1">Log out</button>`)}
-function paint(){if(!L)return;tabs();
+function paint(){if(!L)return;tabs();$("#app").classList.toggle("wide",view!=="data"&&view!=="manage");
  if(view==="data"){if(!$("#dbody"))buildData();fillData()}
  else if(view==="manage"&&mine(L.lg.slug).to){if(!$("#mg"))buildManage();else{fillCoachList();fillCtl();fillPlog()}}
  else{view="draft";if(!$("#board"))buildDraft();fillClock();fillTeams();fillBoard();fillSel()}}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-v],[data-p],[data-lo],[data-j]");if(!b||b.disabled)return;if(b.dataset.j){const c=$("#pc"+b.dataset.j);if(c)c.scrollIntoView({behavior:"smooth",inline:"start",block:"nearest"})}else if(b.dataset.lo){unkeep(L.lg.slug);go("/")}else if(b.dataset.v){view=b.dataset.v;paint()}else{sel=+b.dataset.p;fillSel()}});
 function buildDraft(){const m=mine(L.lg.slug),base=location.origin+location.pathname;
- $("#body").innerHTML=`<section class="clock" id="clock"></section>${m.token&&!m.to?`<p class="note">Your personal link. Keep it to rejoin on another device: <b>${esc(base+"#/c/"+m.token)}</b></p>`:""}<div id="sel"></div><div class="bar"><span class="mute">Team rosters:</span><select id="rsort"><option value="order" ${rs==="order"?"selected":""}>By draft order</option><option value="tier" ${rs==="tier"?"selected":""}>By tier or price</option></select></div><section class="rosters" id="teams"></section><div class="bar"><input id="q" placeholder="Search available Pokémon" value="${esc(q)}"><select id="tf"><option value="">All tiers</option>${L.tiers.map(t=>`<option value="${t.id}" ${tf===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select><select id="ty"><option value="">All types</option>${TY.map(t=>`<option value="${t}" ${ty===t?"selected":""}>${t[0].toUpperCase()+t.slice(1)}</option>`).join("")}</select><select id="so"><option value="alpha" ${so==="alpha"?"selected":""}>Sort: A-Z, special forms first</option><option value="dex" ${so==="dex"?"selected":""}>Sort: dex number</option><option value="tier" ${so==="tier"?"selected":""}>Sort: tier</option>${ISP()?`<option value="price" ${so==="price"?"selected":""}>Sort: price</option>`:""}</select><button class="ghost" id="vm">${vm==="chips"?"View: chips":"View: tier columns"}</button>${PT()?`<label class="mute"><input type="checkbox" id="hs" ${hs?"checked":""} style="width:auto"> Hide sold-out prices</label><label class="mute"><input type="checkbox" id="ao" ${ao?"checked":""} style="width:auto"> Affordable only</label>`:""}<button class="ghost" id="cpt">${PT()?"Copy price list":"Copy tier list"}</button></div><div id="jump" class="jump"></div><div id="board"></div>`;
- $("#q").oninput=e=>{q=e.target.value;fillBoard()};$("#tf").onchange=e=>{tf=e.target.value;fillBoard()};if(PT()){$("#tf").style.display="none";$("#hs").onchange=e=>{hs=e.target.checked;fillBoard()};$("#ao").onchange=e=>{ao=e.target.checked;fillBoard()}}$("#cpt").onclick=()=>copyTxt(tierText(),"Copied the tier list");$("#rsort").onchange=e=>{rs=e.target.value;fillTeams()};$("#ty").onchange=e=>{ty=e.target.value;fillBoard()};$("#so").onchange=e=>{so=e.target.value;fillBoard()};$("#vm").onclick=e=>{vm=vm==="chips"?"cols":"chips";e.target.textContent=vm==="chips"?"View: chips":"View: tier columns";fillBoard()}}
+ $("#body").innerHTML=`${m.token&&!m.to?`<p class="note">Your personal link. Keep it to rejoin on another device: <b>${esc(base+"#/c/"+m.token)}</b></p>`:""}<div id="sel"></div><div class="droom"><div class="lp"><section class="clock" id="clock"></section><div class="bar"><span class="mute">Team rosters:</span><select id="rsort"><option value="order" ${rs==="order"?"selected":""}>By draft order</option><option value="tier" ${rs==="tier"?"selected":""}>By tier or price</option></select><button class="ghost" id="oa">Open all</button></div><section class="rosters" id="teams"></section></div><div class="rp"><div class="rph"><div class="bar"><input id="q" placeholder="Search available Pokémon" value="${esc(q)}"><select id="tf"><option value="">All tiers</option>${L.tiers.map(t=>`<option value="${t.id}" ${tf===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select><select id="ty"><option value="">All types</option>${TY.map(t=>`<option value="${t}" ${ty===t?"selected":""}>${t[0].toUpperCase()+t.slice(1)}</option>`).join("")}</select><select id="so"><option value="alpha" ${so==="alpha"?"selected":""}>Sort: A-Z, special forms first</option><option value="dex" ${so==="dex"?"selected":""}>Sort: dex number</option><option value="tier" ${so==="tier"?"selected":""}>Sort: tier</option>${ISP()?`<option value="price" ${so==="price"?"selected":""}>Sort: price</option>`:""}</select><button class="ghost" id="vm">${vm==="chips"?"View: chips":"View: tier columns"}</button>${PT()?`<label class="mute"><input type="checkbox" id="hs" ${hs?"checked":""} style="width:auto"> Hide sold-out prices</label><label class="mute"><input type="checkbox" id="ao" ${ao?"checked":""} style="width:auto"> Affordable only</label>`:""}<button class="ghost" id="cpt">${PT()?"Copy price list":"Copy tier list"}</button></div><div id="jump" class="jump"></div></div><div id="board"></div></div></div>`;
+ $("#q").oninput=e=>{q=e.target.value;fillBoard()};$("#tf").onchange=e=>{tf=e.target.value;fillBoard()};if(PT()){$("#tf").style.display="none";$("#hs").onchange=e=>{hs=e.target.checked;fillBoard()};$("#ao").onchange=e=>{ao=e.target.checked;fillBoard()}}$("#cpt").onclick=()=>copyTxt(tierText(),"Copied the tier list");$("#rsort").onchange=e=>{rs=e.target.value;fillTeams()};$("#oa").onclick=()=>{const cl=L.coaches.some(c=>!isOpen(c));L.coaches.forEach(c=>opn.set(c.id,cl));fillTeams()};$("#ty").onchange=e=>{ty=e.target.value;fillBoard()};$("#so").onchange=e=>{so=e.target.value;fillBoard()};$("#vm").onclick=e=>{vm=vm==="chips"?"cols":"chips";e.target.textContent=vm==="chips"?"View: chips":"View: tier columns";fillBoard()}}
 function fillClock(){const lg=L.lg,c=curCoach(),i=lg.turn,n=N(),ow=L.skips.filter(s=>!s.filled);let h;
  if(lg.finished)h="<h2>This league is finished</h2><p>The results are final.</p>";
  else if(lg.status==="setup")h=`<h2>The draft hasn’t started</h2><p>${n} coach${n==1?"":"es"} so far.</p>`;
@@ -288,10 +309,15 @@ function fillClock(){const lg=L.lg,c=curCoach(),i=lg.turn,n=N(),ow=L.skips.filte
 let lastTick=0;
 function clock(){const e=$("#clk");if(!e||!L||!L.lg.turn_started_at)return;const s=L.lg.pick_seconds-Math.floor((Date.now()-new Date(L.lg.turn_started_at))/1000);e.textContent=s>=0?Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"skipping…";
  if(s<0&&Date.now()-lastTick>4000){lastTick=Date.now();rpc("tick_league",{p_slug:L.lg.slug}).then(()=>reload(),()=>{})}}
-function fillTeams(){const cur=curCoach();
- $("#teams").innerHTML=L.coaches.map(c=>{let cp=L.picks.filter(p=>p.coach_id===c.id);const od=L.skips.filter(x=>!x.filled&&x.coach_id===c.id).length;
+const isOpen=c=>{const cur=curCoach();return opn.has(c.id)?opn.get(c.id):(!!cur&&cur.id===c.id)||c.id===ME};
+function fillTeams(){const cur=curCoach();let cs=L.coaches.slice();if(cur)cs=[cur].concat(cs.filter(c=>c.id!==cur.id));
+ $("#teams").innerHTML=cs.map(c=>{let cp=L.picks.filter(p=>p.coach_id===c.id);const od=L.skips.filter(x=>!x.filled&&x.coach_id===c.id).length,op=isOpen(c),dn=L.lg.status!=="setup"&&finished(c);
   if(rs==="tier")cp=cp.slice().sort((a,b)=>(PT()?pr(b.dex)-pr(a.dex):tierIdx((L.lp.get(a.dex)||{}).tier_id)-tierIdx((L.lp.get(b.dex)||{}).tier_id))||a.pick_number-b.pick_number);
-  return `<div class="team ${cur&&cur.id===c.id?"cur":""}"><h3>${logo(c)}${esc(nm(c))}</h3>${c.team_name?`<div class="mute">${esc(c.name)}</div>`:""}${od?`<div class="warn">Skipped picks owed: ${od}</div>`:""}<div class="mute">${cp.length} of ${mnR()<L.lg.roster_size?mnR()+" to ":""}${L.lg.roster_size} Pokémon${L.lg.status!=="setup"&&finished(c)?", done":""}</div>${ISP()?`<div class="bud">${spent(c.id)} of ${L.lg.budget} points spent, ${L.lg.budget-spent(c.id)} left</div>`:""}<div>${L.tiers.map(t=>`<span class="cnt">${esc(t.name)} ${cp.filter(p=>(L.lp.get(p.dex)||{}).tier_id===t.id).length}${t.pick_limit?"/"+t.pick_limit:""}</span>`).join("")}</div><ol>${cp.map(p=>{const ti=(L.lp.get(p.dex)||{}).tier_id;return `<li>${spr(mon(p.dex))}${bdg(p.dex)}${esc(mon(p.dex).name)}</li>`}).join("")}</ol></div>`}).join("")||'<p class="mute">No coaches yet.</p>'}
+  const sum=`<button class="th" data-tg="${c.id}" aria-expanded="${op}">${logo(c)}<span class="tn">${esc(nm(c))}</span><span class="ts">${cp.length}/${L.lg.roster_size}${ISP()?" · "+(L.lg.budget-spent(c.id))+" left":""}${dn?" · done":""}</span>${od?`<span class="warn">+${od} owed</span>`:""}<span class="cv">${op?"▴":"▾"}</span></button>`;
+  const body=op?`<div class="tbd">${c.team_name?`<div class="mute">${esc(c.name)}</div>`:""}${od?`<div class="warn">Skipped picks owed: ${od}</div>`:""}<div class="mute">${cp.length} of ${mnR()<L.lg.roster_size?mnR()+" to ":""}${L.lg.roster_size} Pokémon${dn?", done":""}</div>${ISP()?`<div class="bud">${spent(c.id)} of ${L.lg.budget} points spent, ${L.lg.budget-spent(c.id)} left</div>`:""}${PT()?"":`<div>${L.tiers.map(t=>`<span class="cnt">${esc(t.name)} ${cp.filter(p=>(L.lp.get(p.dex)||{}).tier_id===t.id).length}${t.pick_limit?"/"+t.pick_limit:""}</span>`).join("")}</div>`}<ol>${cp.map(p=>`<li>${spr(mon(p.dex))}${bdg(p.dex)}${esc(mon(p.dex).name)}</li>`).join("")}</ol></div>`:"";
+  return `<div class="team ${cur&&cur.id===c.id?"cur":""}">${sum}${body}</div>`}).join("")||'<p class="mute">No coaches yet.</p>';
+ $("#teams").querySelectorAll("[data-tg]").forEach(b=>b.onclick=()=>{const c=L.coaches.find(x=>x.id===b.dataset.tg);opn.set(c.id,!isOpen(c));fillTeams()});
+ const oa=$("#oa");if(oa)oa.textContent=L.coaches.some(c=>!isOpen(c))?"Open all":"Close all"}
 function fillBoard(){const gone=new Map(L.picks.map(p=>[p.dex,p.coach_id])),m0=mine(L.lg.slug),P=PT();
  const myOw=!!ME&&!m0.to&&L.skips.some(x=>!x.filled&&x.coach_id===ME);
  const isOn=x=>!x.banned&&(P?x.price!=null:!!x.tier_id);
