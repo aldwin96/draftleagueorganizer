@@ -2,7 +2,7 @@
 
 A website for running Pokémon draft leagues. Organizers set up a league, coaches register and draft live, and everyone else can watch. It runs as a single static page (`index.html`) on GitHub Pages, with a Supabase database behind it.
 
-> Status: built and tested by hand through several test drafts. Auction drafts and in-app council voting are not built yet (see [Roadmap](#roadmap)).
+> Status: built and tested by hand through several test drafts. Auction drafts are built but not yet tested in a real draft. In-app council voting is not built yet (see [Roadmap](#roadmap)).
 
 ## Contents
 
@@ -103,6 +103,19 @@ Notes:
 
 Alternate forms are priced and ranked separately from their base Pokémon.
 
+### Auction draft
+Pick "Auction draft" as the format (when creating the league or in Manage). It uses the price list: each Pokémon's price is its minimum bid, and a name pasted with no price (or 0) uses the default minimum bid.
+
+- Coaches take turns nominating (snake or repeating order). Nominating places the opening bid.
+- "Lots open at once" sets how many auctions can run together: 1 for a fast live draft, more for a slow draft. The next coach can nominate whenever a slot is free.
+- Timers: time to nominate, bid time per lot, and the time left after a new bid (open bidding: if less time is left, the clock goes back up to it). Durations are typed like 45s, 5m, 2h or 1d.
+- Open bidding uses auto-bids: a coach types their max and the site bids for them one minimum raise at a time. The price shown is one raise above the runner-up's max. Ties go to whoever set that max first.
+- Blind bidding: one hidden bid per coach (changeable until close), fixed timer, highest bid wins and pays it, ties go to the earlier bid.
+- Budget: points of won Pokémon plus current leading bids count as spent. A coach must also keep the default minimum bid for each remaining minimum-roster slot. Blind bids are checked when the lot closes; an unaffordable bid is skipped. A lot with no valid bid returns to the pool.
+- If the nominator runs out of time: skip, or auto-nominate a random affordable Pokémon at its minimum bid (optional BST range, special forms on or off).
+- Organizer: pause/resume (lot clocks stop), close a lot now, cancel a lot, skip the nominator, give a Pokémon directly at a price, undo the last sale or remove any sale (points refunded), and bid for any coach (useful in live drafts run from one screen).
+- Timestamps come from the database clock; each screen corrects for its own clock. Late bids are refused by the database. Lots close and the next nomination starts the next time any page checks in (every few seconds while someone has the draft open).
+
 ## Pages and tabs
 
 ### Draft room
@@ -114,6 +127,10 @@ Alternate forms are priced and ranked separately from their base Pokémon.
 - Point drafts add: one column per price, a jump-to-price bar, hide-sold-out, and affordable-only.
 - Special forms get a tinted background and a MEGA / G-MAX / PRIMAL / E-MAX label.
 - A confirm bar at the bottom prevents misclicks.
+- In tier/price columns view, a slider above the board scrolls it sideways.
+
+### All teams
+- Every coach as a card: logo, team and coach name, roster sorted by price or tier (empty rows for open slots), roster count, and points left in budget formats. The coach on the clock is highlighted.
 
 ### Team data
 - Stats table with averages (click headers to sort), types covered, draft order, abilities, speed range, and a weakness and resistance table with colored totals.
