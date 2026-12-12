@@ -90,23 +90,32 @@ a.ghost{display:inline-block;text-decoration:none;color:var(--ink)}
 #sel .note{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(94vw,640px);box-sizing:border-box;z-index:20;margin:0;box-shadow:0 4px 18px rgba(0,0,0,.35)}
 #toast{bottom:90px;z-index:30}
 #app.wide{max-width:1800px}
-.lots.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start;margin:0}
+.lots.big{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;align-items:start;margin:0}
 .lots.big>.lh,.lots.big>p,.lots.big>.lrec{grid-column:1/-1;margin:0}
-.lots.big .lot{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;margin:0}
+.lots.big .lot{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px;margin:0}
 .ltop{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.ltop .ltm{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
-.art{width:min(100%,220px);aspect-ratio:1;object-fit:contain;align-self:center}
-.lname{text-align:center;font:800 24px "Bricolage Grotesque",sans-serif;line-height:1.1}
-.lstat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
-.lstat>div{background:color-mix(in srgb,var(--ink) 7%,var(--card));border-radius:6px;padding:6px 8px;display:flex;flex-direction:column}
-.lstat .k{font-size:12px;color:var(--mute)}
-.lstat .v{font:800 24px "Bricolage Grotesque",sans-serif;overflow-wrap:anywhere}
-.lstat .v.sm2{font-size:16px;padding-top:4px}
-.pill{align-self:center;padding:3px 12px;border-radius:999px;font-weight:700;font-size:13px}
+.ltop .ltm{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.art{width:min(100%,112px);aspect-ratio:1;object-fit:contain;align-self:center}
+.lname{text-align:center;font:800 17px "Bricolage Grotesque",sans-serif;line-height:1.1}
+.lstat{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.lstat>div{background:color-mix(in srgb,var(--ink) 7%,var(--card));border-radius:6px;padding:3px 6px;display:flex;flex-direction:column;min-width:0}
+.lstat .k{font-size:11px;color:var(--mute)}
+.lstat .v{font:800 18px "Bricolage Grotesque",sans-serif;overflow-wrap:anywhere}
+.lstat .v.sm2{font-size:13px;padding-top:3px}
+.pill{align-self:center;padding:2px 10px;border-radius:999px;font-weight:700;font-size:12px;text-align:center}
 .pill.ok{background:#2f8a4f;color:#fff}.pill.bad{background:var(--hot);color:#fff}.pill.neu{background:var(--line)}
 .lcx{display:flex;flex-direction:column;gap:6px}
 .clock.mini{padding:8px 12px;margin-bottom:8px}.clock.mini h2{font-size:18px}.clock.mini p{margin:2px 0}
 .droom.au .lp{max-height:none}
+@media(orientation:landscape) and (min-width:820px){.droom.au{grid-template-columns:minmax(0,27fr) minmax(0,73fr)}}
+.nomb{background:var(--card);border:1.5px solid var(--gold);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+.nrow{display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;margin-top:6px}
+.nwrap{position:relative;flex:1;min-width:180px}.nwrap input{width:100%;box-sizing:border-box}
+.nsug{position:absolute;left:0;right:0;top:100%;z-index:6;background:var(--card);border:1.5px solid var(--line);border-radius:8px;max-height:260px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.nsug:empty{display:none}
+.nsug button{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:4px 8px;color:var(--ink);text-align:left;cursor:pointer}
+.nsug .spr{width:28px;height:28px}
+.nsug .mute{margin-left:auto}
 @media (orientation:portrait),(max-width:819px){.droom.au .lp{max-height:none;overflow:visible}.droom.au .rp{position:static;max-height:none;overflow:visible;padding-bottom:20px}}
 .lots{margin:0 0 10px}
 .lh{margin:4px 0 6px;font-size:15px}
@@ -366,12 +375,12 @@ function paint(){if(!L)return;tabs();$("#app").classList.toggle("wide",view!=="d
  if(view==="data"){if(!$("#dbody"))buildData();fillData()}
  else if(view==="all"){if(!$("#atm"))$("#body").innerHTML='<div id="atm" class="atm"></div>';fillAll()}
  else if(view==="manage"&&mine(L.lg.slug).to){if(!$("#mg"))buildManage();else{fillCoachList();fillCtl();fillPlog()}}
- else{if(!(view==="pool"&&AU()))view="draft";if(!$("#dr-"+view))buildDraft();fillClock();fillLots();fillTeams();fillBoard();fillSel()}}
+ else{if(!(view==="pool"&&AU()))view="draft";if(!$("#dr-"+view))buildDraft();fillClock();fillNomb();fillLots();fillTeams();fillBoard();fillSel()}}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-v],[data-p],[data-lo],[data-j]");if(!b||b.disabled)return;if(b.dataset.j){const c=$("#pc"+b.dataset.j);if(c)c.scrollIntoView({behavior:"smooth",inline:"start",block:"nearest"})}else if(b.dataset.lo){unkeep(L.lg.slug);go("/")}else if(b.dataset.v){view=b.dataset.v;paint()}else{sel=+b.dataset.p;fillSel()}});
 const ON=id=>$(id)||{style:{},addEventListener(){}};
 function buildDraft(){const m=mine(L.lg.slug),base=location.origin+location.pathname;
  const RPH=`<div class="rph"><div class="bar"><input id="q" placeholder="Search available Pokémon" value="${esc(q)}"><select id="tf"><option value="">All tiers</option>${L.tiers.map(t=>`<option value="${t.id}" ${tf===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select><select id="ty"><option value="">All types</option>${TY.map(t=>`<option value="${t}" ${ty===t?"selected":""}>${t[0].toUpperCase()+t.slice(1)}</option>`).join("")}</select><select id="so"><option value="alpha" ${so==="alpha"?"selected":""}>Sort: A-Z, special forms first</option><option value="dex" ${so==="dex"?"selected":""}>Sort: dex number</option><option value="tier" ${so==="tier"?"selected":""}>Sort: tier</option>${ISP()?`<option value="price" ${so==="price"?"selected":""}>Sort: price</option>`:""}</select><button class="ghost" id="vm">${vm==="chips"?"View: chips":"View: tier columns"}</button>${PT()?`<label class="mute"><input type="checkbox" id="hs" ${hs?"checked":""} style="width:auto"> Hide sold-out prices</label><label class="mute"><input type="checkbox" id="ao" ${ao?"checked":""} style="width:auto"> Affordable only</label>`:""}<button class="ghost" id="cpt">${PT()?"Copy price list":"Copy tier list"}</button></div><div id="jump" class="jump"></div><input type="range" id="hsb" class="hsb" min="0" max="0" value="0" aria-label="Scroll the board sideways" hidden></div><div id="board"></div>`,LPN=`<section class="clock" id="clock"></section><section class="lots" id="lots"></section><div class="bar"><span class="mute">Team rosters:</span><select id="rsort"><option value="order" ${rs==="order"?"selected":""}>By draft order</option><option value="tier" ${rs==="tier"?"selected":""}>By tier or price</option></select><button class="ghost" id="oa">Open all</button></div><section class="rosters" id="teams"></section>`,LPA=`<section class="clock" id="clock"></section><div class="bar"><span class="mute">Team rosters:</span><select id="rsort"><option value="order" ${rs==="order"?"selected":""}>By draft order</option><option value="tier" ${rs==="tier"?"selected":""}>By tier or price</option></select><button class="ghost" id="oa">Open all</button></div><section class="rosters" id="teams"></section>`;
- $("#body").innerHTML=`${m.token&&!m.to?`<p class="note">Your personal link. Keep it to rejoin on another device: <b>${esc(base+"#/c/"+m.token)}</b></p>`:""}<div id="sel"></div>${AU()?(view==="pool"?`<i id="dr-pool" hidden></i><section class="clock mini" id="clock"></section><div class="pool">${RPH}</div>`:`<i id="dr-draft" hidden></i><div class="droom au"><div class="lp">${LPA}</div><div class="rp"><section class="lots big" id="lots"></section></div></div>`):`<i id="dr-draft" hidden></i><div class="droom"><div class="lp">${LPN}</div><div class="rp">${RPH}</div></div>`}`;
+ $("#body").innerHTML=`${m.token&&!m.to?`<p class="note">Your personal link. Keep it to rejoin on another device: <b>${esc(base+"#/c/"+m.token)}</b></p>`:""}<div id="sel"></div>${AU()?(view==="pool"?`<i id="dr-pool" hidden></i><section class="clock mini" id="clock"></section><div class="pool">${RPH}</div>`:`<i id="dr-draft" hidden></i><div class="droom au"><div class="lp">${LPA}</div><div class="rp"><div id="nomb"></div><section class="lots big" id="lots"></section></div></div>`):`<i id="dr-draft" hidden></i><div class="droom"><div class="lp">${LPN}</div><div class="rp">${RPH}</div></div>`}`;
  ON("#q").oninput=e=>{q=e.target.value;fillBoard()};ON("#tf").onchange=e=>{tf=e.target.value;fillBoard()};if(PT()){ON("#tf").style.display="none";ON("#hs").onchange=e=>{hs=e.target.checked;fillBoard()};ON("#ao").onchange=e=>{ao=e.target.checked;fillBoard()}}ON("#cpt").onclick=()=>copyTxt(tierText(),"Copied the tier list");ON("#rsort").onchange=e=>{rs=e.target.value;fillTeams()};ON("#board").onscroll=()=>{const h=ON("#hsb");if(h)h.value=ON("#board").scrollLeft};ON("#hsb").oninput=e=>{ON("#board").scrollLeft=+e.target.value};ON("#oa").onclick=()=>{const cl=L.coaches.some(c=>!isOpen(c));L.coaches.forEach(c=>opn.set(c.id,cl));fillTeams()};ON("#ty").onchange=e=>{ty=e.target.value;fillBoard()};
  ON("#lots").onclick=e=>{const b=e.target.closest("button");if(!b)return;const m=mine(L.lg.slug);
   const bid=(id,v)=>run(async()=>{const r=await rpc("auc_bid",{p_actor:m.to||m.token,p_lot:id,p_amount:v,p_coach:m.to?abc:null});delete BIDV[id];await reload();say(r.blind?"Bid saved":r.lead?"Leading at "+r.price:"Outbid by an auto-bid. Price is now "+r.price,!r.blind&&!r.lead)});
@@ -393,7 +402,7 @@ function fillClock(){if(!$("#clock"))return;const lg=L.lg,c=curCoach(),i=lg.turn
   const ol=openLots().length,mx=AS("lots");
   h=lg.paused_at?"<h2>Draft paused</h2><p>Timers are stopped until the organizer resumes.</p>":c?`<p class="mute">Nomination ${i+1}</p><h2>${esc(nm(c))}${ME===c.id?" (you)":""} is nominating</h2><p>Time left: <b data-end="${new Date(new Date(lg.turn_started_at).getTime()+AS("nom")*1000).toISOString()}"></b></p>`:`<h2>Waiting for a lot to close</h2><p>${ol} of ${mx} lot${mx==1?"":"s"} open.</p>`;
   h+=`<p class="mute">Next to nominate: ${esc(nx.map(nm).join(", "))||"nobody"}</p>`;
-  if(canNom()&&view==='draft')h+=`<button class="btn" data-v="pool">${ME===c.id?"Choose a Pokémon to nominate":"Nominate for "+esc(nm(c))}</button>`;
+  if(canNom()&&view==='draft'&&ME===c.id)h+='<p><b>Type a Pokémon in the Nominate box to start a lot.</b></p>';
   if(ME&&!mine(lg.slug).to){const cp=capOf(ME);h+=`<p>You: <b>${freeOf(ME)} pts</b> free · ${cp>=0?`max bid <b>${cp}</b>`:"roster full"}</p>`}}
  else if(!c)h=`<h2>All regular turns are done</h2><p>${ow.length} skipped pick${ow.length==1?"":"s"} left for the organizer to fill.</p>`;
  else{const nx=[1,2,3,4,5].filter(k=>i+k<total()).map(k=>nm(L.coaches[slot(i+k)])).join(", ");
@@ -465,6 +474,24 @@ function fillBoard(){if(!$("#board"))return;const gone=new Map(L.picks.map(p=>[p
   jump=vis.map(p=>`<button class="ghost" data-j="${p}">${p}</button>`).join("")}
  else html=L.tiers.filter(t=>!tf||t.id===tf).map(t=>`<div class="col"><h3>${esc(t.name)}${ISP()?" · "+t.points+" pts":""} (${cnt[t.id]})</h3>${av.concat(dn).filter(m=>m.t===t.id).map(b).join("")||'<span class="mute">None</span>'}</div>`).join("");
  $("#board").innerHTML=html;requestAnimationFrame(syncH);const jp=$("#jump");if(jp)jp.innerHTML=P&&vm==="cols"&&jump?'<span class="mute">Jump to price:</span>'+jump:""}
+let NQ="",NS=null,NB="",NK="";
+function availL(cid){const cp=capOf(cid),used=new Set([...L.picks.map(p=>p.dex),...openLots().map(x=>x.dex)]);return[...L.lp.values()].filter(x=>isOn(x)&&!used.has(x.dex)&&mb(x.dex)<=cp).map(x=>mon(x.dex))}
+function fillNomb(){const e=$("#nomb");if(!e)return;const c=curCoach(),k=AU()&&canNom()&&c?c.id+"|"+openLots().length+"|"+L.picks.length:"";
+ if(!k){e.innerHTML="";NK="";return}
+ const m=mine(L.lg.slug);
+ const upd=()=>{const sg=$("#nsug"),ht=$("#nhint");if(!sg)return;const q=norm(NQ),av=availL(c.id);
+  const hits=NS!=null||!q?[]:av.filter(p=>norm(p.name).includes(q)).sort((a,b)=>(norm(b.name).startsWith(q)-norm(a.name).startsWith(q))||a.name.localeCompare(b.name)).slice(0,8);
+  sg.innerHTML=hits.map(p=>`<button data-ns="${p.dex}">${spr(p)}<span>${esc(p.name)}</span><span class="mute">min ${mb(p.dex)}</span></button>`).join("");
+  ht.textContent=NS!=null?`Minimum ${mb(NS)}, you can go up to ${capOf(c.id)}.`:(q&&!hits.length?"No available Pokémon matches that.":"Only Pokémon that are still available and affordable are listed.")};
+ if(k!==NK){NK=k;
+  e.innerHTML=`<div class="nomb"><b>${m.to&&ME!==c.id?"Nominate for "+esc(nm(c)):"Your turn: nominate a Pokémon"}</b><div class="nrow"><div class="nwrap"><input id="nq" autocomplete="off" placeholder="Type a Pokémon name" value="${esc(NQ)}"><div id="nsug" class="nsug"></div></div><input id="nbid" type="number" inputmode="numeric" placeholder="Opening bid" style="width:110px" value="${esc(NB)}"><button class="btn" id="ngo">Nominate</button></div><div class="mute sm" id="nhint"></div></div>`;
+  $("#nq").oninput=ev=>{NQ=ev.target.value;NS=null;upd()};
+  $("#nbid").oninput=ev=>{NB=ev.target.value};
+  $("#nsug").onclick=ev=>{const b=ev.target.closest("[data-ns]");if(!b)return;NS=+b.dataset.ns;NQ=mon(NS).name;$("#nq").value=NQ;if(NB==="")NB=String(mb(NS));$("#nbid").value=NB;upd()};
+  $("#ngo").onclick=()=>run(async()=>{let d=NS;if(d==null){const q=norm(NQ),h=availL(c.id).filter(p=>norm(p.name)===q);if(h.length===1)d=h[0].dex}
+   if(d==null)throw new Error("Choose a Pokémon from the list");
+   await rpc("auc_nominate",{p_actor:m.to||m.token,p_dex:d,p_amount:+NB||mb(d)});NQ="";NS=null;NB="";NK="";await reload();say("Nominated")})}
+ upd()}
 function fillSelA(){const e=$("#sel"),c=curCoach(),m=mine(L.lg.slug);if(sel==null||!canNom()){e.innerHTML="";return}
  const lo=mb(sel),mx=capOf(c.id),v=OB&&OB.d===sel?OB.v:lo;
  e.innerHTML=`<div class="note">Nominate <b>${esc(mon(sel).name)}</b>${m.to&&ME!==c.id?" for "+esc(nm(c)):""}?<div class="bar"><span class="mute">Opening bid</span><input id="ob" type="number" inputmode="numeric" min="${lo}" max="${mx}" value="${esc(v)}" style="width:90px"><span class="mute">min ${lo} · max ${mx}</span><button class="btn" id="yes">Nominate</button><button class="ghost" id="no">Cancel</button></div></div>`;
