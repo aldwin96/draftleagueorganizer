@@ -474,20 +474,22 @@ function fillBoard(){if(!$("#board"))return;const gone=new Map(L.picks.map(p=>[p
   jump=vis.map(p=>`<button class="ghost" data-j="${p}">${p}</button>`).join("")}
  else html=L.tiers.filter(t=>!tf||t.id===tf).map(t=>`<div class="col"><h3>${esc(t.name)}${ISP()?" · "+t.points+" pts":""} (${cnt[t.id]})</h3>${av.concat(dn).filter(m=>m.t===t.id).map(b).join("")||'<span class="mute">None</span>'}</div>`).join("");
  $("#board").innerHTML=html;requestAnimationFrame(syncH);const jp=$("#jump");if(jp)jp.innerHTML=P&&vm==="cols"&&jump?'<span class="mute">Jump to price:</span>'+jump:""}
-let NQ="",NS=null,NB="",NK="";
-function availL(cid){const cp=capOf(cid),used=new Set([...L.picks.map(p=>p.dex),...openLots().map(x=>x.dex)]);return[...L.lp.values()].filter(x=>isOn(x)&&!used.has(x.dex)&&mb(x.dex)<=cp).map(x=>mon(x.dex))}
+let NQ="",NS=null,NB="",NK="",NF=false;
+function availL(cid){const cp=capOf(cid),used=new Set([...L.picks.map(p=>p.dex),...openLots().map(x=>x.dex)]);return[...L.lp.values()].filter(x=>!x.banned&&x.price!=null&&!used.has(x.dex)&&mb(x.dex)<=cp).map(x=>mon(x.dex))}
 function fillNomb(){const e=$("#nomb");if(!e)return;const c=curCoach(),k=AU()&&canNom()&&c?c.id+"|"+openLots().length+"|"+L.picks.length:"";
  if(!k){e.innerHTML="";NK="";return}
  const m=mine(L.lg.slug);
  const upd=()=>{const sg=$("#nsug"),ht=$("#nhint");if(!sg)return;const q=norm(NQ),av=availL(c.id);
-  const hits=NS!=null||!q?[]:av.filter(p=>norm(p.name).includes(q)).sort((a,b)=>(norm(b.name).startsWith(q)-norm(a.name).startsWith(q))||a.name.localeCompare(b.name)).slice(0,8);
+  const all=NS!=null||!NF?[]:av.filter(p=>!q||norm(p.name).includes(q)).sort((a,b)=>(norm(b.name).startsWith(q)-norm(a.name).startsWith(q))||a.name.localeCompare(b.name)),hits=all.slice(0,q?10:40);
   sg.innerHTML=hits.map(p=>`<button data-ns="${p.dex}">${spr(p)}<span>${esc(p.name)}</span><span class="mute">min ${mb(p.dex)}</span></button>`).join("");
-  ht.textContent=NS!=null?`Minimum ${mb(NS)}, you can go up to ${capOf(c.id)}.`:(q&&!hits.length?"No available Pokémon matches that.":"Only Pokémon that are still available and affordable are listed.")};
+  ht.textContent=NS!=null?`Minimum ${mb(NS)}, you can go up to ${capOf(c.id)}.`:(q&&NF&&!hits.length?"No available Pokémon matches that.":`${av.length} Pokémon available. Tap the box to see the list, or type to search.`)};
  if(k!==NK){NK=k;
-  e.innerHTML=`<div class="nomb"><b>${m.to&&ME!==c.id?"Nominate for "+esc(nm(c)):"Your turn: nominate a Pokémon"}</b><div class="nrow"><div class="nwrap"><input id="nq" autocomplete="off" placeholder="Type a Pokémon name" value="${esc(NQ)}"><div id="nsug" class="nsug"></div></div><input id="nbid" type="number" inputmode="numeric" placeholder="Opening bid" style="width:110px" value="${esc(NB)}"><button class="btn" id="ngo">Nominate</button></div><div class="mute sm" id="nhint"></div></div>`;
-  $("#nq").oninput=ev=>{NQ=ev.target.value;NS=null;upd()};
+  e.innerHTML=`<div class="nomb"><b>${m.to&&ME!==c.id?"Nominate for "+esc(nm(c)):"Your turn: nominate a Pokémon"}</b><div class="nrow"><div class="nwrap"><input id="nq" autocomplete="off" placeholder="Tap to pick or type a name" value="${esc(NQ)}"><div id="nsug" class="nsug"></div></div><input id="nbid" type="number" inputmode="numeric" placeholder="Opening bid" style="width:110px" value="${esc(NB)}"><button class="btn" id="ngo">Nominate</button></div><div class="mute sm" id="nhint"></div></div>`;
+  $("#nq").oninput=ev=>{NQ=ev.target.value;NS=null;NF=true;upd()};
+  $("#nq").onfocus=()=>{NF=true;upd()};$("#nq").onblur=()=>setTimeout(()=>{NF=false;upd()},200);
+  $("#nsug").onmousedown=ev=>ev.preventDefault();
   $("#nbid").oninput=ev=>{NB=ev.target.value};
-  $("#nsug").onclick=ev=>{const b=ev.target.closest("[data-ns]");if(!b)return;NS=+b.dataset.ns;NQ=mon(NS).name;$("#nq").value=NQ;if(NB==="")NB=String(mb(NS));$("#nbid").value=NB;upd()};
+  $("#nsug").onclick=ev=>{const b=ev.target.closest("[data-ns]");if(!b)return;NS=+b.dataset.ns;NQ=mon(NS).name;NF=false;$("#nq").value=NQ;if(NB==="")NB=String(mb(NS));$("#nbid").value=NB;upd()};
   $("#ngo").onclick=()=>run(async()=>{let d=NS;if(d==null){const q=norm(NQ),h=availL(c.id).filter(p=>norm(p.name)===q);if(h.length===1)d=h[0].dex}
    if(d==null)throw new Error("Choose a Pokémon from the list");
    await rpc("auc_nominate",{p_actor:m.to||m.token,p_dex:d,p_amount:+NB||mb(d)});NQ="";NS=null;NB="";NK="";await reload();say("Nominated")})}
